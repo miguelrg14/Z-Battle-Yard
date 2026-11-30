@@ -7,12 +7,9 @@ on:
   pull_request:
   workflow_dispatch:
 
-# Only one run at a time: several runs in parallel start too many Unity Editors on one Personal licence and
-# some get killed (exit code 137). A push to main cancels the run in progress; other pushes wait their turn.
-# Tag runs (release, itch.io) have their own group so they are never cancelled.
 concurrency:
-  group: ${{ github.ref_type == 'tag' && format('ci-{0}', github.ref) || 'ci-unity' }}
-  cancel-in-progress: ${{ github.ref == 'refs/heads/main' }}
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
 
 env:
   BUILD_NAME: ZBattleYard
