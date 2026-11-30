@@ -237,6 +237,7 @@ jobs:
         run: |
           for platform in StandaloneWindows64 StandaloneLinux64; do
             dir=$(find "builds/${BUILD_NAME}-${platform}" -type d -name "${platform}" | head -1)
+            rm -rf "$dir"/*_DoNotShip "$dir"/*_ButDontShipItWithYourGame   # Unity debug folders, not for players
             (cd "$dir" && zip -qr "${GITHUB_WORKSPACE}/${BUILD_NAME}-${GITHUB_REF_NAME}-${platform}.zip" .)
           done
           ls -la "${GITHUB_WORKSPACE}"/*.zip
@@ -244,3 +245,48 @@ jobs:
         with:
           generate_release_notes: true
           files: ${{ env.BUILD_NAME }}-*.zip
+
+  itch:
+    name: Publish to itch.io
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    env:
+      # itch.io project (user/game) and the API key stored as a repository secret
+      ITCH_PROJECT: miguel-rg14/z-battle-yard
+      BUTLER_API_KEY: ${{ secrets.BUTLER_API_KEY }}
+    steps:
+      - name: Check itch.io API key
+        id: key
+        run: |
+          if [ -n "$BUTLER_API_KEY" ]; then
+            echo "available=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::warning::BUTLER_API_KEY secret is not set; skipping the itch.io upload"
+          fi
+      - uses: actions/download-artifact@v5
+        if: steps.key.outputs.available == 'true'
+        with:
+          pattern: ${{ env.BUILD_NAME }}-*
+          path: builds
+      - name: Install butler
+        if: steps.key.outputs.available == 'true'
+        run: |
+          curl -sSL -o butler.zip https://broth.itch.zone/butler/linux-amd64/LATEST/archive/default
+          unzip -q butler.zip -d "$HOME/butler" && chmod +x "$HOME/butler/butler"
+          echo "$HOME/butler" >> "$GITHUB_PATH"
+          "$HOME/butler/butler" -V
+      - name: Push builds
+        if: steps.key.outputs.available == 'true'
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          windows=$(find "builds/${BUILD_NAME}-StandaloneWindows64" -type d -name StandaloneWindows64 | head -1)
+          linux=$(find "builds/${BUILD_NAME}-StandaloneLinux64" -type d -name StandaloneLinux64 | head -1)
+          web=$(dirname "$(find "builds/${BUILD_NAME}-WebGL" -name index.html | head -1)")
+          # Unity writes debug folders next to the players that must not be shipped
+          rm -rf "$windows"/*_DoNotShip "$windows"/*_ButDontShipItWithYourGame "$linux"/*_DoNotShip "$linux"/*_ButDontShipItWithYourGame
+          # Artifacts lose the executable bit; butler keeps it for Linux players
+          chmod +x "$linux/${BUILD_NAME}"*
+          butler push "$windows" "$ITCH_PROJECT:windows" --userversion "$version"
+          butler push "$linux"   "$ITCH_PROJECT:linux"   --userversion "$version"
+          butler push "$web"     "$ITCH_PROJECT:html5"   --userversion "$version"

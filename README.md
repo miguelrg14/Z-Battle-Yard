@@ -135,6 +135,7 @@ dotnet test ci/CoreTests
 4. **Builds**: Windows, Linux and WebGL. The Linux build is launched headless with `-smoketest`, which skips the menu and starts a game. The job fails if no zombie spawns or any exception is logged.
 5. **GitHub Pages**: the WebGL build from `main` is published automatically.
 6. **Release**: pushing a `v*` tag attaches the Windows and Linux builds to a GitHub release.
+7. **itch.io**: the same tag pushes the Windows, Linux and WebGL builds to [itch.io](https://miguel-rg14.itch.io/z-battle-yard) with [butler](https://itch.io/docs/butler/) (needs a `BUTLER_API_KEY` secret).
 
 ## Credits
 
