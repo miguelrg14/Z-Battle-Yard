@@ -144,3 +144,6 @@ Design, programming, 3D art, textures, UI and original music by **Miguel Rodríg
 ## License
 
 The source code is released under the [MIT License](LICENSE). Third-party assets keep their own licences (see [CREDITS.md](CREDITS.md)).
+
+
+The web build uses the full-window template in `Assets/WebGLTemplates/FullWindow`, so it fills the itch.io frame or the browser window at any size.
