@@ -13,6 +13,9 @@ concurrency:
 
 env:
   BUILD_NAME: ZBattleYard
+  # GameCI editor image version (the -N tag suffix). New Unity versions only get images
+  # for the latest major one (4 = Ubuntu 24.04), so keep it in step with game-ci/docker releases.
+  GAMECI_IMAGE_VERSION: 4
 
 jobs:
   # ---------------------------------------------------------------------------
@@ -46,7 +49,7 @@ jobs:
         run: |
           UNITY_VERSION=$(sed -n 's/^m_EditorVersion: //p' ProjectSettings/ProjectVersion.txt)
           echo "Unity $UNITY_VERSION"
-          image="unityci/editor:ubuntu-${UNITY_VERSION}-base-3"
+          image="unityci/editor:ubuntu-${UNITY_VERSION}-base-${GAMECI_IMAGE_VERSION}"
           docker pull "$image"
           container=$(docker create "$image")
           mkdir -p unity
@@ -112,6 +115,7 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         with:
           unityVersion: auto
+          containerRegistryImageVersion: ${{ env.GAMECI_IMAGE_VERSION }}
           testMode: all
           githubToken: ${{ secrets.GITHUB_TOKEN }}
           checkName: Unity test results
@@ -162,6 +166,7 @@ jobs:
           UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
         with:
           unityVersion: auto
+          containerRegistryImageVersion: ${{ env.GAMECI_IMAGE_VERSION }}
           targetPlatform: ${{ matrix.targetPlatform }}
           buildName: ${{ env.BUILD_NAME }}
           versioning: None
