@@ -15,8 +15,6 @@ public class CameraController : MonoBehaviour
     [SerializeField] float viewClampYMin = -80;
     [SerializeField] float viewClampYMax = 80;
 
-    public float aimingSensitivityEffector;
-
     public bool viewXInverted;
     public bool viewYInverted;
 
@@ -61,8 +59,6 @@ public class CameraController : MonoBehaviour
     ///     Rotate the entire player on Y axis to look left or right.
     ///     Rotate the camera on X axis to look up and down.
     ///     
-    ///     It also considers if player is aiming or not to reduce speed!
-    ///     
     ///     Compatible with gamepad via different methods and sensivities
     ///     (the gamepad uses twice the mouse sensitivity)
     /// 
@@ -72,6 +68,8 @@ public class CameraController : MonoBehaviour
     {
         float mouseX = input.x * GameSettings.MouseSensitivity * sensitivityMultiplier;
         float mouseY = input.y * GameSettings.MouseSensitivity * sensitivityMultiplier;
+        if (viewXInverted) mouseX = -mouseX;   // The invert options existed but were never read
+        if (viewYInverted) mouseY = -mouseY;
 
         xRot -= mouseY;
         xRot = Mathf.Clamp(xRot, viewClampYMin, viewClampYMax);

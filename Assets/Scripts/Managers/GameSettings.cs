@@ -1,3 +1,4 @@
+using System;
 using UnityEngine;
 
 /// <summary>
@@ -25,6 +26,9 @@ public static class GameSettings
         set => PlayerPrefs.SetFloat(SensitivityKey, value);
     }
 
+    /// <summary>Raised with the new value when the options change the field of view, so the camera need not poll PlayerPrefs.</summary>
+    public static event Action<int> FieldOfViewChanged;
+
     public static int FieldOfView
     {
         get
@@ -32,6 +36,10 @@ public static class GameSettings
             int fov = PlayerPrefs.GetInt(FieldOfViewKey, DefaultFieldOfView);
             return fov > 0 ? fov : DefaultFieldOfView;
         }
-        set => PlayerPrefs.SetInt(FieldOfViewKey, value);
+        set
+        {
+            PlayerPrefs.SetInt(FieldOfViewKey, value);
+            FieldOfViewChanged?.Invoke(FieldOfView);
+        }
     }
 }

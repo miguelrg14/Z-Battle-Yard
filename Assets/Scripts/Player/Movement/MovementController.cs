@@ -46,6 +46,9 @@ public class MovementController : MonoBehaviour
 
     [HideInInspector] public Vector2 inputWASD;
 
+    /// <summary>Horizontal speed the player really moved at last frame (m/s): zero against a wall, unlike the input.</summary>
+    public float PlanarSpeed { get; private set; }
+
     [Header("Movement Settings")]
     [SerializeField] bool sprintingHold = false;
     [Header("Movement - Running")]
@@ -63,15 +66,22 @@ public class MovementController : MonoBehaviour
     void Start() => Initialize();
     void Update()
     {
+        Vector3 startPosition = transform.position;
+
         // Air movement
         HandleIsGrounded();
         HandleGravity();
 
-        if (stats.IsDead())
-            return;
-        // Ground movement
-        HandleRunning();
-        HandleMovement();
+        if (!stats.IsDead())
+        {
+            // Ground movement
+            HandleRunning();
+            HandleMovement();
+        }
+
+        Vector3 moved = transform.position - startPosition;
+        moved.y = 0f;
+        PlanarSpeed = Time.deltaTime > 0f ? moved.magnitude / Time.deltaTime : 0f;
     }
 
     void HandleMovement()

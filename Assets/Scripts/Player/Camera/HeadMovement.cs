@@ -59,6 +59,8 @@ public class HeadMovement : CameraEffect
     [SerializeField] float bobVerticalDistance = 0.045f;
     [Tooltip("How fast the bob fades in when walking starts and out when it stops.")]
     [SerializeField] float bobBlendSpeed = 6f;
+    [Tooltip("Speed (m/s) the player must really move at for the bob and the walk FOV. They used to follow the input, so walking into a wall still bobbed.")]
+    [SerializeField] float minMovingSpeed = 0.5f;
     [Tooltip("Turns the camera so it keeps looking at a point straight ahead while the bob moves it, like a real head does.")]
     [SerializeField] bool focusOnTarget = true;
     const float FocusDistance = 15f;
@@ -74,6 +76,7 @@ public class HeadMovement : CameraEffect
     [SerializeField] float FovIncreaseWalk = 5;
     [SerializeField] float FovIncreaseRun = 10;
     [SerializeField] float smoothInterpolation = 2f;
+    int baseFieldOfView;
 
     [Header("HeadBob 2")]
     [SerializeField, Range(0, 0.1f)] float HBStabilizationAmplitude = 0.0025f;
@@ -101,7 +104,8 @@ public class HeadMovement : CameraEffect
         playerInput = GameInput.CreateControls(this);
         playerInput.Enable();
 
-        camFOV.fieldOfView = GameSettings.FieldOfView;
+        baseFieldOfView = GameSettings.FieldOfView;    // Cached: it used to read PlayerPrefs every frame
+        camFOV.fieldOfView = baseFieldOfView;
         currentBobFrequency = walkingBobFrequency;
     }
 
@@ -129,6 +133,7 @@ public class HeadMovement : CameraEffect
             euler += FocusCompensation(position);
 
         if (enableFOV) DynamicFOV(dt);
+        else           camFOV.fieldOfView = baseFieldOfView;
 
         if (enableShake) MovementShake();
 
@@ -136,6 +141,8 @@ public class HeadMovement : CameraEffect
     }
 
     #region - Logic -
+    bool IsMoving() => movementController.PlanarSpeed > minMovingSpeed;
+
     void ReadInput(float dt)
     {
         /// New input system way!
@@ -208,7 +215,7 @@ public class HeadMovement : CameraEffect
     */
     Vector3 UpdateBobbing(float dt)
     {
-        isWalkingBobbing = WASDInput.sqrMagnitude > 0f;
+        isWalkingBobbing = IsMoving() && movementController.IsGrounded();   // No bob in the air or against a wall
 
         // The old code passed currentBobFrequency as its own SmoothDamp velocity, which made the frequency jump around,
         // and used the frame time as the smooth time. It now eases with a fixed smooth time and its own velocity.
@@ -247,10 +254,9 @@ public class HeadMovement : CameraEffect
     {
         // The old code lerped from the base FOV every frame, so it never got near the target (and the result changed with the frame rate).
         // It now eases from the current FOV towards the target.
-        float baseFov = GameSettings.FieldOfView;
-        float targetFov = baseFov;
-        if (MovementController.isSprinting)         targetFov += FovIncreaseRun;
-        else if (WASDInput.sqrMagnitude > 0f)      targetFov += FovIncreaseWalk;
+        float targetFov = baseFieldOfView;
+        if (IsMoving())
+            targetFov += MovementController.isSprinting ? FovIncreaseRun : FovIncreaseWalk;
 
         camFOV.fieldOfView = Mathf.Lerp(camFOV.fieldOfView, targetFov, Smoothing.DampFactor(smoothInterpolation, dt));
     }
@@ -262,7 +268,7 @@ public class HeadMovement : CameraEffect
     Vector3 UpdateStabilizedBobbing(float dt)
     {
         Vector3 target = Vector3.zero;
-        if (WASDInput.sqrMagnitude > 0f && movementController.IsGrounded())    // Camera HeadBob Movement
+        if (IsMoving() && movementController.IsGrounded())    // Camera HeadBob Movement
             target.y = Mathf.Sin(Time.time * HBStabilizationFrequency) * HBStabilizationAmplitude;
 
         stabilizedBobPosition = Vector3.Lerp(stabilizedBobPosition, target, Smoothing.DampFactor(bobBlendSpeed, dt));
@@ -277,7 +283,7 @@ public class HeadMovement : CameraEffect
     {
         // It used to add a new shake event every frame while sprinting: they overlapped, so the shake grew with the frame rate.
         // Now a new one starts when half of the previous one has played.
-        if (!MovementController.isSprinting || dataRotationRunning == null || Time.time < nextRunningShakeTime)
+        if (!MovementController.isSprinting || !IsMoving() || dataRotationRunning == null || Time.time < nextRunningShakeTime)
             return;
         shakeHolderTransform.AddShakeEvent(dataRotationRunning); // Shake camera rotation
         nextRunningShakeTime = Time.time + dataRotationRunning.duration * 0.5f;
@@ -287,9 +293,18 @@ public class HeadMovement : CameraEffect
 
     #endregion
 
+    protected override void OnEnable()
+    {
+        base.OnEnable();
+        GameSettings.FieldOfViewChanged += OnFieldOfViewChanged;
+    }
+
+    void OnFieldOfViewChanged(int fieldOfView) => baseFieldOfView = fieldOfView;
+
     protected override void OnDisable()
     {
         base.OnDisable();
+        GameSettings.FieldOfViewChanged -= OnFieldOfViewChanged;
         if (playerInput != null)
             playerInput.Disable();
     }

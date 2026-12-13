@@ -20,7 +20,6 @@ public class GraphicOptionsManager : MonoBehaviour
     TextMeshProUGUI fov_Slider_Text;
     TextMeshProUGUI fpsLimit_Slider_Text;
     TextMeshProUGUI vSync_Dropdown_Text;
-    Camera camera;
 
     Resolution[] resolutions;
     int currentResolutionIndex = 0;
@@ -100,8 +99,7 @@ public class GraphicOptionsManager : MonoBehaviour
     public void SetFOV(int value)
     {
         value = (int)fovSlider.value;
-        PlayerPrefs.SetInt("fov", value);
-        camera.fieldOfView = value;
+        GameSettings.FieldOfView = value;
         fov_Slider_Text.text = GameSettings.FieldOfView.ToString();
     }
     public void SetFpsLimit(int value)
@@ -123,7 +121,6 @@ public class GraphicOptionsManager : MonoBehaviour
 
     void GetReferences()
     {
-        camera = Camera.main;
 
         brightness_Slider_Text = brightnessSlider.GetComponentInChildren<TextMeshProUGUI>();
         fov_Slider_Text = fovSlider.GetComponentInChildren<TextMeshProUGUI>();
@@ -191,7 +188,7 @@ public class GraphicOptionsManager : MonoBehaviour
             fovSlider.value = GameSettings.FieldOfView;
         else
         {
-            PlayerPrefs.SetInt("fov", fov_default);
+            GameSettings.FieldOfView = fov_default;
             fovSlider.value = fov_default;
         }
         if (PlayerPrefs.HasKey("brightness"))
@@ -235,7 +232,7 @@ public class GraphicOptionsManager : MonoBehaviour
         PlayerPrefs.SetInt("quality", quality_default);
         qualityDropdown.value = PlayerPrefs.GetInt("quality");
 
-        PlayerPrefs.SetInt("fov", fov_default);
+        GameSettings.FieldOfView = fov_default;
         fovSlider.value = fov_default;
 
         PlayerPrefs.SetFloat("brightness", brightness_default);

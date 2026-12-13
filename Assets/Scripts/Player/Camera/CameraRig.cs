@@ -10,6 +10,12 @@ using UnityEngine;
 [DefaultExecutionOrder(1000)]   // After the scripts that move or rotate the player and the camera holder
 public class CameraRig : MonoBehaviour
 {
+    [Header("Safety Clamps")]
+    [Tooltip("Most the effects together can move the camera, in metres. Several shakes at once (grenade, shots, sprint) used to add up with no limit.")]
+    [SerializeField] float maxTotalOffset = 0.3f;
+    [Tooltip("Most the effects together can turn the camera, in degrees.")]
+    [SerializeField] float maxTotalAngle = 15f;
+
     readonly List<CameraEffect> effects = new List<CameraEffect>();
     bool sorted;
     Vector3 basePosition;
@@ -41,6 +47,9 @@ public class CameraRig : MonoBehaviour
             position += offset.position;
             rotation *= Quaternion.Euler(offset.euler);
         }
+
+        position = Vector3.ClampMagnitude(position, maxTotalOffset);
+        rotation = Quaternion.RotateTowards(Quaternion.identity, rotation, maxTotalAngle);
 
         transform.localPosition = basePosition + position;
         transform.localRotation = baseRotation * rotation;
