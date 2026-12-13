@@ -17,3 +17,4 @@ MonoBehaviour:
   duration: 0
   icon: {fileID: 0}
   pickupSound: {fileID: 8300000, guid: 1a3541686133a9a43a97c99a286addf0, type: 3}
+  modifiers: []

@@ -69,7 +69,7 @@ public class HeadMovement : CameraEffect
     float bobFrequencyVelocity;
     float bobPhase;
     Vector3 bobPosition;
-    public static bool isWalkingBobbing; // State
+    bool isWalkingBobbing; // State
 
     [Header("FOV")]
     [SerializeField] Camera camFOV;
@@ -219,7 +219,7 @@ public class HeadMovement : CameraEffect
 
         // The old code passed currentBobFrequency as its own SmoothDamp velocity, which made the frequency jump around,
         // and used the frame time as the smooth time. It now eases with a fixed smooth time and its own velocity.
-        float targetFrequency = MovementController.isSprinting ? runningBobFrequency : walkingBobFrequency;
+        float targetFrequency = movementController.IsSprinting() ? runningBobFrequency : walkingBobFrequency;
         currentBobFrequency = Mathf.SmoothDamp(currentBobFrequency, targetFrequency, ref bobFrequencyVelocity, BobFrequencySmoothTime, Mathf.Infinity, dt);
 
         Vector3 target = Vector3.zero;
@@ -256,7 +256,7 @@ public class HeadMovement : CameraEffect
         // It now eases from the current FOV towards the target.
         float targetFov = baseFieldOfView;
         if (IsMoving())
-            targetFov += MovementController.isSprinting ? FovIncreaseRun : FovIncreaseWalk;
+            targetFov += movementController.IsSprinting() ? FovIncreaseRun : FovIncreaseWalk;
 
         camFOV.fieldOfView = Mathf.Lerp(camFOV.fieldOfView, targetFov, Smoothing.DampFactor(smoothInterpolation, dt));
     }
@@ -283,7 +283,7 @@ public class HeadMovement : CameraEffect
     {
         // It used to add a new shake event every frame while sprinting: they overlapped, so the shake grew with the frame rate.
         // Now a new one starts when half of the previous one has played.
-        if (!MovementController.isSprinting || !IsMoving() || dataRotationRunning == null || Time.time < nextRunningShakeTime)
+        if (!movementController.IsSprinting() || !IsMoving() || dataRotationRunning == null || Time.time < nextRunningShakeTime)
             return;
         shakeHolderTransform.AddShakeEvent(dataRotationRunning); // Shake camera rotation
         nextRunningShakeTime = Time.time + dataRotationRunning.duration * 0.5f;

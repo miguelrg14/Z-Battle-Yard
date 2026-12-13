@@ -33,13 +33,13 @@ public class UIManager : MonoBehaviour
             {
                 SetActivePause(true);
                 Time.timeScale = 0f;
-                CameraController.cameraLocked = true;
+                cameraController.Locked = true;
             }
             else if (isPaused)
             {
                 SetActivePause(false);
                 Time.timeScale = 1f;
-                CameraController.cameraLocked = false;
+                cameraController.Locked = false;
             }
         }
     }
@@ -48,7 +48,7 @@ public class UIManager : MonoBehaviour
     {
         SetActivePause(false);
         Time.timeScale = 1f;
-        CameraController.cameraLocked = false;
+        cameraController.Locked = false;
     }
 
     void SmoothlyChangeTime(float initialTime, float finalTime)

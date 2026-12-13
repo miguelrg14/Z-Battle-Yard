@@ -3,6 +3,7 @@ using System.Linq;
 using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.TestTools;
+using ZBattleYard.Core;
 
 namespace ZBattleYard.Tests.PlayMode
 {
@@ -18,10 +19,6 @@ namespace ZBattleYard.Tests.PlayMode
         public IEnumerator ResetState()
         {
             Time.timeScale = 1f;
-            PowerUpManager.doublePointsActive = false;
-            PowerUpManager.instaKillActive = false;
-            PowerUpManager.magicBoxSaleActive = false;
-            PowerUpManager.slowTimeActive = false;
             yield return null;
         }
 
@@ -94,6 +91,25 @@ namespace ZBattleYard.Tests.PlayMode
             game.InteractWith(machine);
             yield return null;
             Assert.AreEqual(perk.price + 100, game.Money, "A perk the player has cannot be bought again");
+        }
+
+        [UnityTest]
+        public IEnumerator PerkMachine_ArmoredFort_DoublesMaxHealth_KeepingTheProportion()
+        {
+            yield return GameDriver.StartGame(game);
+
+            PerkMachineLogic machine = Object.FindObjectsByType<PerkMachineLogic>(FindObjectsInactive.Exclude)
+                .FirstOrDefault(m => m.GetPerkInfo() != null && m.GetPerkInfo().perkType == PerkType.armoredFort);
+            Assert.IsNotNull(machine, "The level has no Armored Fort machine");
+            int maxBefore = game.Stats.GetMaxHealth();
+            game.Stats.SetHealthTo(maxBefore / 2);
+
+            game.SetMoney(machine.GetPerkInfo().price);
+            game.InteractWith(machine);
+            yield return null;
+
+            Assert.AreEqual(maxBefore * 2, game.Stats.GetMaxHealth(), "Armored Fort doubles the max health");
+            Assert.AreEqual(maxBefore, game.Stats.GetHealth(), 1, "Health keeps its proportion: half of the new max");
         }
 
         [UnityTest]
@@ -184,7 +200,7 @@ namespace ZBattleYard.Tests.PlayMode
             yield return GameDriver.StartGame(game);
 
             yield return PickUp(PowerType.doublePoints);
-            Assert.IsTrue(PowerUpManager.doublePointsActive, "Touching the power-up must activate it");
+            Assert.IsTrue(game.Run.Has(RunStat.ScoreGain), "Touching the power-up must activate it");
 
             game.SetMoney(0);
             game.Score.AddScore(10);
@@ -205,18 +221,19 @@ namespace ZBattleYard.Tests.PlayMode
         }
 
         [UnityTest]
-        [Ignore("Known bug, fixed by the run state refactor: power-ups are static flags that survive a restart")]
         public IEnumerator Restart_StartsAMatchWithNoPowerUpActive()
         {
             yield return GameDriver.StartGame(game);
             yield return PickUp(PowerType.doublePoints);
-            Assume.That(PowerUpManager.doublePointsActive);
+            Assume.That(game.Run.Has(RunStat.ScoreGain));
 
             game.UI.Restart();
             yield return GameDriver.WaitUntil(() => Object.FindAnyObjectByType<PlayerStats>() != game.Stats, 10f);
             yield return new WaitForSeconds(1f);
+            game.FindSystems();
 
-            Assert.IsFalse(PowerUpManager.doublePointsActive, "A new match must not keep the last one's power-ups");
+            Assert.IsFalse(game.Run.Has(RunStat.ScoreGain), "A new match must not keep the last one's power-ups");
+            Assert.AreEqual(0, game.Run.Kills);
         }
 
         static bool IsAliveZombie(CharacterStats enemy) => enemy is ZombieStats zombie && zombie != null && !zombie.IsDead();

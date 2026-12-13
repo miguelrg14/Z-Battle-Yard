@@ -47,10 +47,12 @@ public class ZombieStats : CharacterStats
 
     public void DealDamage(CharacterStats statsToDamage) => statsToDamage.TakeDamage(damage);   // Damaging functionality
 
+    int wave;   // Wave it was spawned in: health grows with it
+
     public void SetPool(Action<ZombieStats> release) => releaseToPool = release;
 
     /// <summary>Called by the spawner every time the zombie is taken from the pool, after it is activated at the spawn point.</summary>
-    public void OnSpawned()
+    public void OnSpawned(int wave)
     {
         if (despawnRoutine != null)
         {
@@ -58,6 +60,7 @@ public class ZombieStats : CharacterStats
             despawnRoutine = null;
         }
 
+        this.wave = wave;
         InitVariables();
         SetRagdoll(false);
 
@@ -74,7 +77,7 @@ public class ZombieStats : CharacterStats
         }
 
         zombieController.enabled = true;
-        zombieController.ResetForSpawn();
+        zombieController.ResetForSpawn(wave);
     }
 
     public override void Die()
@@ -82,7 +85,6 @@ public class ZombieStats : CharacterStats
         base.Die();
         PlayerHUD.instance.UpdateScoreKillAmount();
         DropPowerUp();
-        EnemySpawner.enemyDied_RoundCheck = true;
 
         animator.enabled = false;   // Ragdoll takes over
         zombieController.enabled = false;
@@ -179,7 +181,7 @@ public class ZombieStats : CharacterStats
     }
     public override void InitVariables()
     {
-        maxHealth = WaveRules.ZombieHealth(baseHealth, EnemySpawner.currentWave, healthMultiplierPerRound);
+        maxHealth = WaveRules.ZombieHealth(baseHealth, wave, healthMultiplierPerRound);
         SetHealthTo(maxHealth);
         isDead = false;
     }

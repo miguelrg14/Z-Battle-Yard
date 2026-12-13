@@ -1,17 +1,21 @@
 using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
+using ZBattleYard.Core;
 
 public class MysteryBox : MonoBehaviour
 {
     Animator controller;
     Animation gunMovement;
 
-    [Header("Booleans")]
-    [SerializeField] public static bool openBox = false;
-    [SerializeField] public static bool boxIsOpen;
-    [SerializeField] public static bool canTakeWeapon;
-    [SerializeField] private static bool triggerWeapon;
+    // State of this box. They were static, shared by every box in the level: opening one opened them all
+    bool openRequested;
+    bool triggerWeapon = true;
+
+    /// <summary>The box is running: open, shuffling or showing a weapon.</summary>
+    public bool IsOpen { get; private set; }
+    /// <summary>The shuffle has stopped on a weapon the player can take.</summary>
+    public bool CanTakeWeapon { get; private set; }
 
      [Header("Gun Logic")]
     public GameObject[] guns;
@@ -36,13 +40,6 @@ public class MysteryBox : MonoBehaviour
     {
         controller = GetComponentsInChildren<Animator>()[0];
         gunMovement = GetComponentsInChildren<Animation>()[0];
-
-        // The state flags are static, so reset them when the scene (re)loads.
-        // Otherwise the box could stay "open" after restarting a game.
-        openBox = false;
-        boxIsOpen = false;
-        canTakeWeapon = false;
-        triggerWeapon = true;
     }
 
     void FixedUpdate()
@@ -63,18 +60,18 @@ public class MysteryBox : MonoBehaviour
 
     public void UpdateMysteryBox()
     {
-        if (openBox == true) // When opening box
+        if (openRequested) // When opening box
         {
             OpenMysteryBox();
-            openBox = false;
-            canTakeWeapon = false;
+            openRequested = false;
+            CanTakeWeapon = false;
             triggerWeapon = true;
-            boxIsOpen = true;
+            IsOpen = true;
         }
         else if (controller.GetCurrentAnimatorStateInfo(0).IsName("OpenMysteryBox") || gunMovement.IsPlaying("GunRiseMysteryBox")) // Box is playing: Timer && Randomizer
         {
 
-            if(boxIsOpen == false) // Reset code
+            if (!IsOpen) // Reset code
                 ResetMysteryBox();
 
             else // Principal code
@@ -92,7 +89,7 @@ public class MysteryBox : MonoBehaviour
                 }
                 else if (triggerWeapon) // Last weapon
                 {
-                    canTakeWeapon = true;
+                    CanTakeWeapon = true;
                     triggerWeapon = false;
                 }
                 guns[selectedWeapon].transform.position = gunPosition.transform.position;
@@ -104,9 +101,24 @@ public class MysteryBox : MonoBehaviour
             counterCompare = 0;
             timer = 0f;
             DisableGuns();
-            boxIsOpen = false;
+            IsOpen = false;
         }
     }
+
+    /// <summary>Price to open it now: the sale price while the box sale power-up lasts.</summary>
+    public int CurrentPrice(RunState run) => run.Has(RunStat.MysteryBoxSale) ? salePrice : price;
+
+    /// <summary>Starts the box on its next update. False if it is already running.</summary>
+    public bool RequestOpen()
+    {
+        if (IsOpen || openRequested)
+            return false;
+        openRequested = true;
+        return true;
+    }
+
+    /// <summary>The player took the weapon: the box closes.</summary>
+    public void WeaponTaken() => IsOpen = false;
 
     public void OpenMysteryBox()
     {
@@ -157,10 +169,10 @@ public class MysteryBox : MonoBehaviour
         counter = 0;
         counterCompare = 0;
         timer = 0f;
-        openBox = false;
-        canTakeWeapon = false;
+        openRequested = false;
+        CanTakeWeapon = false;
         triggerWeapon = true;
-        boxIsOpen = false;
+        IsOpen = false;
     }
 
 }

@@ -1,10 +1,12 @@
 using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
+using ZBattleYard.Core;
 
 public class GrenadeExplosion : MonoBehaviour
 {
     WeaponDecals weaponDecals;
+    RunState run;   // Insta-Kill of this match
 
     [Header("Grenade")]
     public float grenadeDelay = 3f;
@@ -75,7 +77,7 @@ public class GrenadeExplosion : MonoBehaviour
             if (enemyStats == null || enemyStats.IsDead() || !damaged.Add(enemyStats))
                 return;
 
-            if (PowerUpManager.instaKillActive)
+            if (run.Has(RunStat.InstaKill))
             {
                 enemyStats.InstantKill();   // PowerUp
                 return;
@@ -178,6 +180,7 @@ public class GrenadeExplosion : MonoBehaviour
     void Initialize()
     {
         grenadeCountdown = grenadeDelay;
+        run = GameSession.FindRun(this);     // Once per grenade
         shootingAvoidLayers = ~shootingAvoidLayers; // Layermask (to avoid "Player" layermask)
     }
 }

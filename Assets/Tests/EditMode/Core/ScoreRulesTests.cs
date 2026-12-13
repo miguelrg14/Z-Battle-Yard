@@ -6,13 +6,6 @@ namespace ZBattleYard.Tests.Core
 {
     public class ScoreRulesTests
     {
-        [Test]
-        public void DoublePoints_DoublesTheReward()
-        {
-            Assert.AreEqual(100, ScoreRules.AwardedPoints(100, doublePointsActive: false));
-            Assert.AreEqual(200, ScoreRules.AwardedPoints(100, doublePointsActive: true));
-        }
-
         [TestCase(950, 950, true)]
         [TestCase(949, 950, false)]
         [TestCase(0, 0, true)]

@@ -1,4 +1,5 @@
 using UnityEngine;
+using ZBattleYard.Core;
 
 // Controls Player movement functionality mainly
 
@@ -22,7 +23,7 @@ public class MovementController : MonoBehaviour
     GameControls playerInput;
     CharacterController characterController;
     PlayerStats stats;
-    PerkManager perkManager;
+    RunState run;   // Perks of this match
     StanceController stanceController;
 
     [Header("Audio clips")]
@@ -34,7 +35,7 @@ public class MovementController : MonoBehaviour
     [SerializeField] float runSpeed;
     float moveSpeed;
     Vector3 moveDirection = Vector3.zero;
-    public static bool isSprinting;
+    bool isSprinting;
 
     [Header("Air Movement")]
     [SerializeField] float jumpForce;
@@ -106,8 +107,7 @@ public class MovementController : MonoBehaviour
             if (inputWASD.y < 0) moveSpeed = walkingBackwardSpeed; // Backwards      
         }
 
-        if (PerkManager.speedMasterActive)  // Speed Master (Stamina) perk active
-            moveSpeed *= perkManager.GetSpeedMultiplier();
+        moveSpeed *= run.Multiplier(RunStat.MoveSpeed);   // Speed Master perk
 
         // Speed modifiers depending on stances, etc
         if (!isCharacterGrounded) speedEffector = fallingSpeedEffector;
@@ -153,13 +153,14 @@ public class MovementController : MonoBehaviour
     }
 
     public bool IsSprinting() => isSprinting;
+    public void StopSprinting() => isSprinting = false;
     public bool IsGrounded() => isCharacterGrounded;
 
     void GetReferences()
     {
         characterController = GetComponent<CharacterController>();
         stats = GetComponent<PlayerStats>();
-        perkManager = GetComponent<PerkManager>();
+        run = GameSession.FindRun(this);
         stanceController = GetComponent<StanceController>();
         audioSource = GetComponent<AudioSource>();
     }

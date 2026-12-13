@@ -1,6 +1,7 @@
 using System.Collections;
 using UnityEngine;
 using UnityEngine.SceneManagement;
+using ZBattleYard.Core;
 
 namespace ZBattleYard.Tests.PlayMode
 {
@@ -23,6 +24,7 @@ namespace ZBattleYard.Tests.PlayMode
         public UIManager UI { get; private set; }
         public Score Score { get; private set; }
         public EnemySpawner Spawner { get; private set; }
+        public RunState Run { get; private set; }
 
         public static IEnumerator LoadScene(string sceneName)
         {
@@ -51,17 +53,14 @@ namespace ZBattleYard.Tests.PlayMode
             UI = Object.FindAnyObjectByType<UIManager>();
             Score = Object.FindAnyObjectByType<Score>();
             Spawner = Object.FindAnyObjectByType<EnemySpawner>();
+            Run = Object.FindAnyObjectByType<GameSession>().Run;
         }
 
         #region Money
 
-        public int Money => Score.currentScore;
+        public int Money => Run.Money;
 
-        public void SetMoney(int amount)
-        {
-            Score.currentScore = amount;
-            Score.UpdateScore();
-        }
+        public void SetMoney(int amount) => Run.SetMoney(amount);
 
         #endregion
 

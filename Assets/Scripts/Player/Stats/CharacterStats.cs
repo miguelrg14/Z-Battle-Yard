@@ -10,7 +10,6 @@ public class CharacterStats : MonoBehaviour
     [SerializeField] protected float stamina;
     [SerializeField] protected float maxStamina;
     [SerializeField] protected bool isDead;
-    protected bool initHealthRegenValue;
 
     void Start() => InitVariables();
 
@@ -31,7 +30,6 @@ public class CharacterStats : MonoBehaviour
     }
     public virtual void Die()
     {
-        EnemySpawner.enemyDied_RoundCheck = true;
         isDead = true;
     }
     public bool IsDead() => isDead;
@@ -46,9 +44,6 @@ public class CharacterStats : MonoBehaviour
     {
         int healthAfterDamage = health - damage;
         SetHealthTo(healthAfterDamage);
-        if (CompareTag("Player"))
-            PlayerStats.healthResetCooldown = true;
-        initHealthRegenValue = true;
     }
     public void InstantKill()
     {

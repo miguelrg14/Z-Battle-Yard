@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
 using UnityEngine.InputSystem;
+using ZBattleYard.Core;
 
 public class StatsManager : MonoBehaviour
 {
@@ -24,9 +25,7 @@ public class StatsManager : MonoBehaviour
     [SerializeField] TextMeshProUGUI tabKillsText;
     [SerializeField] TextMeshProUGUI tabHeadshotsText;
 
-    public static int allGamePoints;
-    public static int kills;
-    public static int headshots;
+    RunState run;   // Kills, headshots and points of this match
 
     void Awake() => GetReferences();
     void Start() => InitializeVariables();
@@ -34,17 +33,17 @@ public class StatsManager : MonoBehaviour
     public void UpdateEndgameStats()
     {
         endRoundsSurvivedText.text = enemySpawner.GetRoundNumb_UI().ToString();
-        endPointsText.text = allGamePoints.ToString();
-        endKillsText.text = kills.ToString();
-        endHeadshotsText.text = headshots.ToString();
+        endPointsText.text = run.TotalPoints.ToString();
+        endKillsText.text = run.Kills.ToString();
+        endHeadshotsText.text = run.Headshots.ToString();
     }
 
     public void UpdateTabbingStats()
     {
         tabRoundsSurvivedText.text = enemySpawner.GetRoundNumb_UI().ToString();
-        tabPointsText.text = allGamePoints.ToString();
-        tabKillsText.text = kills.ToString();
-        tabHeadshotsText.text = headshots.ToString();
+        tabPointsText.text = run.TotalPoints.ToString();
+        tabKillsText.text = run.Kills.ToString();
+        tabHeadshotsText.text = run.Headshots.ToString();
     }
 
     void ActivateStatsUI()  // See stats ingame when tabbing
@@ -68,13 +67,12 @@ public class StatsManager : MonoBehaviour
         playerInput.OnFoot.SeeStats.canceled += e => DeactivateStatsUI();   // Release to hide stats
 
         enemySpawner = GetComponent<EnemySpawner>();
+        run = GameSession.FindRun(this);
+        run.StatsChanged += UpdateTabbingStats;
     }
 
     void InitializeVariables()
     {
-        allGamePoints = 0;
-        kills = 0;
-        headshots = 0;
         tabCanvasGroup.alpha = 0;
     }
 
@@ -82,4 +80,6 @@ public class StatsManager : MonoBehaviour
     {
         playerInput.Disable();
     }
+
+    void OnDestroy() => run.StatsChanged -= UpdateTabbingStats;
 }

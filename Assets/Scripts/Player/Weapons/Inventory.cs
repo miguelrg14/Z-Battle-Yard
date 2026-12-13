@@ -11,6 +11,8 @@ public class Inventory : MonoBehaviour
     [SerializeField] public Weapon[] weapons; // 0 = primary, 1 = secondary, 2 = tertiary
 
     [SerializeField] public int inventorySpace = 2;
+    int baseSlots;      // Slots without perks
+    RunState run;
 
     PlayerHUD hud;
     WeaponShooting shooting;
@@ -22,6 +24,9 @@ public class Inventory : MonoBehaviour
 
     void Awake()
     {
+        baseSlots = inventorySpace;
+        run = GameSession.FindRun(this);
+        run.ModifiersChanged += ApplyRunModifiers;
         GetReferences();
     }
     void Start()
@@ -59,6 +64,11 @@ public class Inventory : MonoBehaviour
         inventorySpace = Mathf.Max(slots, weapons.Length, 1);
         ResizeInventorySpace(inventorySpace);
     }
+
+    // Holster Master perk: one more slot. SetCapacity never takes a slot away.
+    void ApplyRunModifiers() => SetCapacity(baseSlots + Mathf.RoundToInt(run.Bonus(RunStat.ExtraWeaponSlots)));
+
+    void OnDestroy() => run.ModifiersChanged -= ApplyRunModifiers;
 
     public void RemoveItem(int index) // Remove item from weapon Inventory
     {

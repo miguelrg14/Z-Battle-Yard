@@ -286,7 +286,7 @@ public class WeaponSway : MonoBehaviour
         walkWeight = Mathf.Lerp(walkWeight, targetWeight, Smoothing.DampFactor(walkBlendSpeed, dt));
 
         // Advance the phases (instead of using Time.time) so a frequency change when sprinting does not make the bob jump
-        float scale = MovementController.isSprinting ? sprintingFreqScale : 1f;
+        float scale = movementController.IsSprinting() ? sprintingFreqScale : 1f;
         walkPhaseX = Mathf.Repeat(walkPhaseX + HBStabilizationFrequencyX * scale * dt, TwoPi);
         walkPhaseY = Mathf.Repeat(walkPhaseY + HBStabilizationFrequencyY * 0.5f * scale * dt, TwoPi);
     }

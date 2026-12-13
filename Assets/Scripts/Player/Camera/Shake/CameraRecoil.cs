@@ -94,7 +94,7 @@ public class CameraRecoil : CameraEffect
         }
 
         bool moving = movementController.PlanarSpeed > movingSpeed;
-        return RecoilRules.ContextMultiplier(stance, moving, moving && MovementController.isSprinting, !movementController.IsGrounded(),
+        return RecoilRules.ContextMultiplier(stance, moving, moving && movementController.IsSprinting(), !movementController.IsGrounded(),
                                              movingMultiplier, sprintingMultiplier, airborneMultiplier);
     }
 }

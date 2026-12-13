@@ -1,135 +1,82 @@
 using System.Collections;
-using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
+using ZBattleYard.Core;
 
+/// <summary>Icon of a running power-up. It blinks faster and faster as the power-up runs out.</summary>
 public class PowerUpUIIconLogic : MonoBehaviour
 {
-    Image image;
-
     [SerializeField] PowerUp powerUp;
-
-    float durationCountdown = 0f;
-    bool meshBlinkActive = false;
 
     [SerializeField] float slowBlinkTimer = 1;
     [SerializeField] float fastBlinkTimer = 0.5f;
     [SerializeField] float superFastBlinkTimer = 0.2f;
     [SerializeField] float ultraFastBlinkTimer = 0.1f;
 
-    bool activateBlinkingCode = false;
+    Image image;
+    RunState run;
+    bool blinking;
 
-    Color tempColor;
+    public PowerUp PowerUp => powerUp;
 
     void Awake()
     {
-        GetReferences();
+        image = GetComponent<Image>();
+        image.sprite = powerUp.icon;
     }
-    void Start()
+
+    public void Show(RunState run)
     {
-        InitializeVariables();
+        this.run = run;
+        gameObject.SetActive(true);
+        StopAllCoroutines();
+        blinking = false;
+        SetAlpha(1f);
+    }
+
+    public void Hide()
+    {
+        StopAllCoroutines();
+        gameObject.SetActive(false);
     }
 
     void Update()
     {
-        if (activateBlinkingCode)
-        {
-            durationCountdown -= Time.deltaTime;
-
-            BlinkingLogic();
-
-            if (durationCountdown <= 0) // Deactivates powerUp UI & functionality when timer == 0
-            {
-                DeactivatePowerUp();
-                gameObject.SetActive(false);
-            }
-        }
-        else
+        if (run == null || blinking)
             return;
-    }
 
-    public void ActivateBlinkingCode()
-    {
-        gameObject.SetActive(true);
-        activateBlinkingCode = true;
-        meshBlinkActive = false;
-        durationCountdown = powerUp.duration;
-        ChangeImageAlpha(1f);
-    }
-    public void ResetBlinkTimer()   // Reset powerUp timer if i pick up another from the same kind
-    {
-        durationCountdown = powerUp.duration;
-        ChangeImageAlpha(1f);
-    }
-
-    void BlinkingLogic()    // Blinks less or more depending on "durationCountdown", which determines when object disappear
-    {
-        if (durationCountdown <= (powerUp.duration / 2f) && durationCountdown > (powerUp.duration / 3f) && !meshBlinkActive)
-            StartCoroutine(MeshBlink(slowBlinkTimer));
-        if (durationCountdown <= (powerUp.duration / 3f) && durationCountdown > (powerUp.duration / 6f) && !meshBlinkActive)
-        {
-            StartCoroutine(MeshBlink(fastBlinkTimer));
-        }
-        if (durationCountdown <= (powerUp.duration / 6f) && durationCountdown > (powerUp.duration / 9f) && !meshBlinkActive)
-        {
-            StartCoroutine(MeshBlink(superFastBlinkTimer));
-        }
-        if (durationCountdown <= (powerUp.duration / 9f) && !meshBlinkActive)
-        {
-            StartCoroutine(MeshBlink(ultraFastBlinkTimer));
-        }
-    }
-
-    void DeactivatePowerUp()
-    {
-        // Reset blinking
-        meshBlinkActive = true;
-        activateBlinkingCode = false;
-
-        PowerType type = powerUp.powerType;
-
-        if (type == PowerType.instaKill)
-            PowerUpManager.instaKillActive = false;
-
-        if (type == PowerType.doublePoints)
-            PowerUpManager.doublePointsActive = false;
-
-        if (type == PowerType.magicBoxDiscount)
-            PowerUpManager.magicBoxSaleActive = false;
-
-        if (type == PowerType.slowTime)
-            PowerUpManager.slowTimeActive = false;
-
+        float interval = BlinkInterval(run.TimeLeft(powerUp, Time.time));
+        if (interval > 0f)
+            StartCoroutine(Blink(interval));
         else
-            return;
-    }
-    
-    IEnumerator MeshBlink(float timer)
-    {
-        meshBlinkActive = true;
-
-        ChangeImageAlpha(0f);
-        yield return new WaitForSeconds(timer);
-        ChangeImageAlpha(1f);
-        yield return new WaitForSeconds(timer);
-
-        meshBlinkActive = false;
+            SetAlpha(1f);   // A pickup renewed the time: back to steady
     }
 
-    void ChangeImageAlpha(float alpha)
+    /// <summary>Seconds between blinks for the time left, or 0 while there is plenty of time.</summary>
+    float BlinkInterval(float timeLeft)
     {
-        tempColor = image.color;
-        tempColor.a = alpha;
-        image.color = tempColor;
+        float duration = powerUp.duration;
+        if (timeLeft <= duration / 9f)  return ultraFastBlinkTimer;
+        if (timeLeft <= duration / 6f)  return superFastBlinkTimer;
+        if (timeLeft <= duration / 3f)  return fastBlinkTimer;
+        if (timeLeft <= duration / 2f)  return slowBlinkTimer;
+        return 0f;
     }
 
-    void GetReferences()
+    IEnumerator Blink(float interval)
     {
-        image = GetComponent<Image>();
+        blinking = true;
+        SetAlpha(0f);
+        yield return new WaitForSeconds(interval);
+        SetAlpha(1f);
+        yield return new WaitForSeconds(interval);
+        blinking = false;
     }
 
-    void InitializeVariables()
+    void SetAlpha(float alpha)
     {
-        image.sprite = powerUp.icon;
+        Color color = image.color;
+        color.a = alpha;
+        image.color = color;
     }
 }

@@ -93,9 +93,12 @@ public class ZombieController : MonoBehaviour
         stats = GetComponent<ZombieStats>();
         zombieSoundManager = GetComponent<ZombieSoundManager>();
     }
+    int wave;   // Wave it was spawned in: speed grows with it
+
     /// <summary>Called when the zombie comes out of the pool: speed for the current wave, fresh attack timer and animator state.</summary>
-    public void ResetForSpawn()
+    public void ResetForSpawn(int wave)
     {
+        this.wave = wave;
         Initialize();
         anim.ResetTrigger("attack");
         anim.SetFloat("Speed", 0f);
@@ -107,7 +110,7 @@ public class ZombieController : MonoBehaviour
         if (target != null)
             targetStats = target.GetComponent<CharacterStats>();
 
-        agent.speed = WaveRules.ZombieSpeed(baseSpeed, EnemySpawner.currentWave, speedMultiplierPerRound, maxSpeed);
+        agent.speed = WaveRules.ZombieSpeed(baseSpeed, wave, speedMultiplierPerRound, maxSpeed);
 
         speedVisualizer = agent.speed;
         attackTimer = 0;

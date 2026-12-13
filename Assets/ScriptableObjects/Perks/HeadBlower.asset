@@ -19,3 +19,6 @@ MonoBehaviour:
   icon: {fileID: 21300000, guid: daf00d50105591d4990e012b47484169, type: 3}
   pickupSound: {fileID: 8300000, guid: 1a3541686133a9a43a97c99a286addf0, type: 3}
   machineSound: {fileID: 8300000, guid: 695965dfc0835b049bbf178caf89ff7d, type: 3}
+  modifiers:
+  - stat: 1
+    value: 2

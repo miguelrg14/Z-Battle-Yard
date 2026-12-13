@@ -1,6 +1,7 @@
 using TMPro;
 using UnityEngine;
 using UnityEngine.InputSystem;
+using ZBattleYard.Core;
 
 public class PlayerPickup : MonoBehaviour
 {
@@ -14,6 +15,7 @@ public class PlayerPickup : MonoBehaviour
     EquipmentManager equipmentManager;
     Camera cam;
     PerkManager perkManager;
+    RunState run;
 
     [SerializeField] float interactRange = 3;
     [SerializeField] LayerMask pickupLayer;             // "Pickup" [LayerName to reference in inspector!]
@@ -56,7 +58,7 @@ public class PlayerPickup : MonoBehaviour
         {
             Perk newPerk = hit.transform.GetComponent<PerkMachineLogic>().GetPerkInfo();
 
-            if (!PerkInInventory(hit) && score.currentScore >= newPerk.price)
+            if (!perkManager.Has(newPerk) && score.CanAfford(newPerk.price))
                 BuyPerk(newPerk);
         }
         /// Pickup from floor: Weapon & Consumables
@@ -92,11 +94,12 @@ public class PlayerPickup : MonoBehaviour
         // Pickup gun from "MysteryBox"
         if (Physics.Raycast(ray, out hit, interactRange, mysteryBoxWeaponLayer))
         {
-            if (MysteryBox.canTakeWeapon && !InInventory(hit))
+            MysteryBox box = hit.transform.GetComponentInParent<MysteryBox>();
+            if (box != null && box.CanTakeWeapon && !InInventory(hit))
             {
                 Weapon newItem = hit.transform.GetComponent<ItemObject>().item as Weapon;
                 int slot = inventory.AddItem(newItem);
-                MysteryBox.boxIsOpen = false;
+                box.WeaponTaken();
                 equipmentManager.EquipSlot(slot);
             }
             return;
@@ -105,15 +108,10 @@ public class PlayerPickup : MonoBehaviour
         if (Physics.Raycast(ray, out hit, interactRange, mysteryBoxLayer))
         {
             MysteryBox mysteryBox = hit.transform.GetComponent<MysteryBox>();
-            int price = mysteryBox.price;   // Normal price
-            if (PowerUpManager.magicBoxSaleActive)         // If the powerUp sale is active it changes!
-                price = mysteryBox.salePrice;
+            int price = mysteryBox.CurrentPrice(run);   // The sale power-up lowers it
 
-            if (score.currentScore >= price && !MysteryBox.boxIsOpen)   // GameManager.playerCash
-            {
-                MysteryBox.openBox = true;
-                score.SubtractScore(price);                
-            }
+            if (!mysteryBox.IsOpen && score.CanAfford(price) && mysteryBox.RequestOpen())
+                score.Spend(price);
             return;
         }
 
@@ -123,10 +121,9 @@ public class PlayerPickup : MonoBehaviour
         {
             int wallPrice = hit.transform.GetComponent<WallBuy>().GetWallPrice();
 
-            if (score.currentScore >= wallPrice)    // GameManager.playerCash
+            if (score.Spend(wallPrice))
             {
                 hit.transform.gameObject.SetActive(false);
-                score.SubtractScore(wallPrice);
                 enemySpawner.UpdateActiveEnemySpawns();
             }
             return;
@@ -147,7 +144,7 @@ public class PlayerPickup : MonoBehaviour
         if (inventory.WeaponInInventory(newItem))
         {
             int alreadyWeaponIndex =  inventory.WeaponInInventoryIndex(newItem);
-            if (score.currentScore >= ammoPrice) // Buy Ammo
+            if (score.CanAfford(ammoPrice)) // Buy Ammo
             {
                 if((shooting.ReturnCurrentAmmo(inventory.WeaponInInventoryIndex(newItem)) != newItem.magazineSize) || (shooting.ReturnStorageAmmo(inventory.WeaponInInventoryIndex(newItem)) != newItem.storedAmmo))
                 {
@@ -156,17 +153,16 @@ public class PlayerPickup : MonoBehaviour
                     shooting.InitAmmo(alreadyWeaponIndex, inventory.GetItem(alreadyWeaponIndex));
                     TakeOut(alreadyWeaponIndex);
                     shooting.CheckCanShoot(equipmentManager.currentlyEquippedWeapon);
-                    score.SubtractScore(ammoPrice);
+                    score.Spend(ammoPrice);
                 }
             }
         }
         else
         {
-            if (score.currentScore >= weaponPrice)  // Buy Weapon
+            if (score.Spend(weaponPrice))  // Buy Weapon
             {
                 TakeOut(inventory.AddItem(newItem));
                 shooting.CheckCanShoot(equipmentManager.currentlyEquippedWeapon);
-                score.SubtractScore(weaponPrice);
             }            
         }
     }
@@ -183,9 +179,10 @@ public class PlayerPickup : MonoBehaviour
 
     void BuyPerk(Perk newPerk)
     {
+        if (!perkManager.Acquire(newPerk))
+            return;
         SFXManager.PlaySound_AudioMixer(newPerk.pickupSound, gameObject.transform.position);
-        perkManager.ActivatePowerUpGameChanger(newPerk);
-        score.SubtractScore(newPerk.price);
+        score.Spend(newPerk.price);
     }
 
     /// <summary>
@@ -229,7 +226,7 @@ public class PlayerPickup : MonoBehaviour
             return;
         }
         // Pickup Mystery box weapon
-        if (Physics.Raycast(ray, out hit, interactRange, mysteryBoxWeaponLayer) && MysteryBox.canTakeWeapon) 
+        if (Physics.Raycast(ray, out hit, interactRange, mysteryBoxWeaponLayer) && BoxOf(hit) is MysteryBox openBox && openBox.CanTakeWeapon)
         {
             if (InInventory(hit))      // Weapon is in inventory
                 interactionTextGroup.alpha = 0;
@@ -287,14 +284,9 @@ public class PlayerPickup : MonoBehaviour
         }
 
         // Mystery Box
-        if (Physics.Raycast(ray, out hit, interactRange, mysteryBoxLayer) && !MysteryBox.boxIsOpen)
+        if (Physics.Raycast(ray, out hit, interactRange, mysteryBoxLayer) && BoxOf(hit) is MysteryBox closedBox && !closedBox.IsOpen)
         {
-            string secondTxt = "";
-            // Prices depending on sale powerUp active or normal price
-            if (PowerUpManager.magicBoxSaleActive)  // Sale
-                secondTxt = hit.transform.GetComponent<MysteryBox>().salePrice.ToString();
-            else  // Without sale
-                secondTxt = hit.transform.GetComponent<MysteryBox>().price.ToString();
+            string secondTxt = closedBox.CurrentPrice(run).ToString();   // The sale power-up lowers it
 
             interactionTextGroup.alpha = 1; // Show
             ModifyCanvasText(mysteryBoxString, secondTxt);
@@ -330,22 +322,9 @@ public class PlayerPickup : MonoBehaviour
         ActivateInteractionCanvasHelpButton();
     }
 
-    public bool PerkInInventory(RaycastHit hit)    // Checks if weapon hitted by raycast is in my inventory
-    {
-        for (int i = 0; i <= (perkManager.perkList.Length - 1); i++)
-            if (perkManager.perkList[i] == hit.transform.GetComponent<PerkMachineLogic>().GetPerkInfo())
-                return true;
+    bool PerkInInventory(RaycastHit hit) => perkManager.Has(hit.transform.GetComponent<PerkMachineLogic>().GetPerkInfo());
 
-        return false;
-    }
-    public bool PerkInInventory(Perk perk)    // Checks if weapon hitted by raycast is in my inventory
-    {
-        for (int i = 0; i <= (perkManager.perkList.Length - 1); i++)
-            if (perkManager.perkList[i] == perk)
-                return true;
-
-        return false;
-    }
+    static MysteryBox BoxOf(RaycastHit hit) => hit.transform.GetComponentInParent<MysteryBox>();
 
     bool InInventory(RaycastHit hit)    // Checks if weapon hitted by raycast is in my inventory
     {
@@ -367,6 +346,7 @@ public class PlayerPickup : MonoBehaviour
         equipmentManager = GetComponent<EquipmentManager>();
         hud = GetComponent<PlayerHUD>();
         perkManager = GetComponent<PerkManager>();
+        run = GameSession.FindRun(this);
         ReferenceLayerMasks();
     }
     void ReferenceLayerMasks()

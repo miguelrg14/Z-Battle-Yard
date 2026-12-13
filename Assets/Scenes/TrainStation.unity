@@ -78092,6 +78092,18 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 7379857713333380680}
   m_CullTransparentMesh: 1
+--- !u!114 &7351002090000000001
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2715302331991527327}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3f6a2c8e9b1d4e7fa05c2d18e6b94a71, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
 --- !u!1 &2715302331991527327
 GameObject:
   m_ObjectHideFlags: 0
@@ -78103,6 +78115,7 @@ GameObject:
   - component: {fileID: 2079150555198164578}
   - component: {fileID: 4068042563899760320}
   - component: {fileID: 5232856676511607855}
+  - component: {fileID: 7351002090000000001}
   m_Layer: 5
   m_Name: GameManager
   m_TagString: Enemy

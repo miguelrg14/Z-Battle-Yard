@@ -25,13 +25,14 @@ public class CameraController : MonoBehaviour
     float xRot;
 
     Vector3 moveDirection;
-    public static bool cameraLocked;
+    /// <summary>The view does not follow the mouse (pause menu).</summary>
+    public bool Locked { get; set; }
 
     void Awake() => GetReferences();
     void Start() => InitializeVariables();
     void Update()
     {
-        if (cameraLocked)
+        if (Locked)
             return;
         CalculateView();
     }
@@ -103,7 +104,7 @@ public class CameraController : MonoBehaviour
         playerInput = GameInput.CreateControls(this); // Initialize Player input to use new input system
         if (!playerInput.asset.enabled) playerInput.Enable(); // Enable input system!
 
-        cameraLocked = false;
+        Locked = false;
         LockCursor();
     }
 

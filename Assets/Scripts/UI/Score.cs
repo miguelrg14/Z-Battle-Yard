@@ -1,15 +1,13 @@
-using System.Collections;
-using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
 using ZBattleYard.Core;
-using UnityEngine.UI;
 
+/// <summary>
+/// The player's money: what each action pays, buying, and the money on the HUD. The money itself lives in the match's
+/// <see cref="RunState"/>, so it starts from zero every match and power-ups such as Double Points apply to it.
+/// </summary>
 public class Score : MonoBehaviour
 {
-    [SerializeField] PowerUpManager powerUpManager;
-    [SerializeField] StatsManager statsManager;
-
     [SerializeField] bool giveMaxCash;
     [SerializeField] bool giveInitialCash = true;
 
@@ -18,55 +16,59 @@ public class Score : MonoBehaviour
     public int scoreAmountOnHit = 10;
     public int scoreAmountOnHeadHit = 20;
     public int scoreAmountOnKill = 100;
-    public int currentScore;
 
     [SerializeField] TextMeshProUGUI scoreText;
 
     [SerializeField] AudioClip buyClip;
 
-    void Awake() => GetReferences();
-    void Start()
+    RunState run;
+
+    public int Money => run.Money;
+
+    void Awake()
     {
-        InitVariables();
-
-        // Extra money added at the beginning (debug option and starting cash)
-        if (giveMaxCash)        currentScore += 100000;
-        if (giveInitialCash)    currentScore += initialCash;
-
-        UpdateScore();  // Show in in-game canvas
+        run = GameSession.FindRun(this);
+        run.MoneyChanged += ShowMoney;
     }
 
-    public void UpdateScore() => scoreText.text = currentScore.ToString();
+    void OnDestroy() => run.MoneyChanged -= ShowMoney;
+
+    void Start()
+    {
+        // Extra money added at the beginning (debug option and starting cash)
+        int startingMoney = 0;
+        if (giveMaxCash)        startingMoney += 100000;
+        if (giveInitialCash)    startingMoney += initialCash;
+        run.SetMoney(run.Money + startingMoney);
+        ShowMoney(run.Money);
+    }
+
+    void ShowMoney(int money) => scoreText.text = money.ToString();
 
     public void AddKillToScore()
     {
-        AddScore(scoreAmountOnKill);
-        StatsManager.kills += 1;
-        statsManager.UpdateTabbingStats();
+        run.Earn(scoreAmountOnKill);
+        run.AddKill();
     }
-    public void AddNukeToScore()    => AddScore(scoreAmountNukePowerUp);
-    public void AddHitToScore()     => AddScore(scoreAmountOnHit);
+    public void AddNukeToScore()    => run.Earn(scoreAmountNukePowerUp);
+    public void AddHitToScore()     => run.Earn(scoreAmountOnHit);
     public void AddHeadHitToScore()
     {
-        AddScore(scoreAmountOnHeadHit);
-        StatsManager.headshots++;
+        run.Earn(scoreAmountOnHeadHit);
+        run.AddHeadshot();
     }
 
-    public void AddScore(int pointsToAdd)
-    {
-        int awarded = ScoreRules.AwardedPoints(pointsToAdd, PowerUpManager.doublePointsActive);
-        currentScore += awarded;
-        StatsManager.allGamePoints += awarded;
-        UpdateScore();
-    }
+    /// <summary>Earns <paramref name="pointsToAdd"/>, doubled while Double Points lasts.</summary>
+    public void AddScore(int pointsToAdd) => run.Earn(pointsToAdd);
 
-    public void SubtractScore(int amount)
+    public bool CanAfford(int price) => run.CanAfford(price);
+
+    /// <summary>Pays <paramref name="price"/> if the player has the money, with the buy sound. False if not.</summary>
+    public bool Spend(int price)
     {
-        currentScore -= amount;
+        if (!run.TrySpend(price))
+            return false;
         SFXManager.PlaySound_AudioMixer(buyClip, Camera.main.transform.position);
-        UpdateScore();
+        return true;
     }
-
-    void GetReferences() { }
-    void InitVariables() => currentScore = 0;
 }

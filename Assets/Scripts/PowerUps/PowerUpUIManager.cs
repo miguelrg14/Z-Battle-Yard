@@ -1,57 +1,46 @@
-using System.Collections;
-using System.Collections.Generic;
 using UnityEngine;
+using ZBattleYard.Core;
 
+/// <summary>
+/// Shows an icon for each timed power-up while it lasts. It listens to the match's <see cref="RunState"/>: the icon comes
+/// out when the effect starts and goes when it ends. Every icon below it says which power-up it stands for.
+/// </summary>
 public class PowerUpUIManager : MonoBehaviour
 {
-    [SerializeField] GameObject instaKillUI;
-    [SerializeField] GameObject doublePointsUI;
-    [SerializeField] GameObject magicBoxUI;
-    [SerializeField] GameObject slowTimeUI;
+    PowerUpUIIconLogic[] icons;
+    RunState run;
 
-    public void AddPowerUpImageFeedback(PowerUp powerUpMan)
+    void Awake()
     {
-        PowerType type = powerUpMan.powerType;
-        float duration = powerUpMan.duration;
-
-        if (type == PowerType.instaKill)
-        {
-            if (instaKillUI.activeSelf)
-                instaKillUI.GetComponentInChildren<PowerUpUIIconLogic>().ResetBlinkTimer();
-            else
-                ActivatePowerUpUI(instaKillUI);
-        }
-
-        if (type == PowerType.doublePoints)
-        {
-            if (doublePointsUI.activeSelf)
-                doublePointsUI.GetComponentInChildren<PowerUpUIIconLogic>().ResetBlinkTimer();
-            else
-                ActivatePowerUpUI(doublePointsUI);
-        }
-
-        if (type == PowerType.magicBoxDiscount)
-        {
-            if (magicBoxUI.activeSelf)
-                magicBoxUI.GetComponentInChildren<PowerUpUIIconLogic>().ResetBlinkTimer();
-            else
-                ActivatePowerUpUI(magicBoxUI);
-        }
-
-        if (type == PowerType.slowTime)
-        {
-            if (slowTimeUI.activeSelf)
-                slowTimeUI.GetComponentInChildren<PowerUpUIIconLogic>().ResetBlinkTimer();
-            else
-                ActivatePowerUpUI(slowTimeUI);
-        }
-
-        else
-            return;
+        icons = GetComponentsInChildren<PowerUpUIIconLogic>(true);
+        run = GameSession.FindRun(this);
+        run.EffectAdded += OnEffectAdded;
+        run.EffectRemoved += OnEffectRemoved;
     }
 
-    void ActivatePowerUpUI(GameObject gameObjectUI)
+    void OnDestroy()
     {
-        gameObjectUI.GetComponentInChildren<PowerUpUIIconLogic>().ActivateBlinkingCode();
+        run.EffectAdded -= OnEffectAdded;
+        run.EffectRemoved -= OnEffectRemoved;
+    }
+
+    void OnEffectAdded(object source)
+    {
+        if (source is PowerUp powerUp)
+            IconOf(powerUp)?.Show(run);
+    }
+
+    void OnEffectRemoved(object source)
+    {
+        if (source is PowerUp powerUp)
+            IconOf(powerUp)?.Hide();
+    }
+
+    PowerUpUIIconLogic IconOf(PowerUp powerUp)
+    {
+        foreach (PowerUpUIIconLogic icon in icons)
+            if (icon.PowerUp == powerUp)
+                return icon;
+        return null;
     }
 }

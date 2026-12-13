@@ -8,6 +8,7 @@ public class PerkUIIconLogic : MonoBehaviour
     Image image;
 
     [SerializeField] Perk perk;
+    public Perk Perk => perk;
 
     Color tempColor;
 

@@ -53,11 +53,12 @@ public class EnemySpawner : MonoBehaviour
     Transform activeZombiesRoot;
 
     SpawnState state = SpawnState.COUNTING;
-    public static int currentWave;    // Current wave based in array position
+    int currentWave;    // Current wave based in array position
+    /// <summary>Index of the wave being played, from 0. Zombies scale their health and speed with it.</summary>
+    public int CurrentWave => currentWave;
     int roundCount = 0; // Current wave based in HUD round.text
 
     int playersPlaying = 1;
-    public static bool enemyDied_RoundCheck;
     float spawnDelayTimer;
 
     void Awake()
@@ -103,9 +104,6 @@ public class EnemySpawner : MonoBehaviour
         if(startGame)
         {
             ShowNewRoundCanvas();
-            if (enemyDied_RoundCheck)
-                CheckAndRemoveIfEnemyInListIsDead();
-
             if (state == SpawnState.WAITING) // Check if all enemies are dead
             {
                 if (!EnemiesAreDead())  return;
@@ -125,12 +123,6 @@ public class EnemySpawner : MonoBehaviour
         }
     }
 
-    void CheckAndRemoveIfEnemyInListIsDead()
-    {
-        // Destroyed enemies compare equal to null in Unity. Removing while iterating forwards skipped elements.
-        enemyList.RemoveAll(enemy => enemy == null);
-        enemyDied_RoundCheck = false;
-    }
     void ShowNewRoundCanvas()
     {
         if (waveCountdown > 0)          // Show countdown in the end of round!
@@ -184,7 +176,7 @@ public class EnemySpawner : MonoBehaviour
         ZombieStats newEnemy = zombiePool.Get();
         newEnemy.transform.SetPositionAndRotation(randomSpawner.position, randomSpawner.rotation);
         newEnemy.gameObject.SetActive(true);
-        newEnemy.OnSpawned();
+        newEnemy.OnSpawned(currentWave);
         enemyList.Add(newEnemy);
         SmokeTestMode.Log($"Zombie spawned (wave {roundCount + 1}, {enemyList.Count} alive)");
     }

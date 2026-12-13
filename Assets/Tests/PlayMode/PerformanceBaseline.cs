@@ -28,8 +28,6 @@ namespace ZBattleYard.Tests.PlayMode
         public IEnumerator Match_FiringThroughTheFirstWaves()
         {
             Time.timeScale = 1f;
-            PowerUpManager.doublePointsActive = false;
-            PowerUpManager.instaKillActive = false;
             yield return GameDriver.StartGame(game);
 
             // Wait for the zombies, then keep the player alive and firing during the whole run

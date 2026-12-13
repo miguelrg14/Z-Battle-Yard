@@ -18,7 +18,7 @@ public class WeaponShooting : MonoBehaviour
     CameraRecoil cameraRecoil;  /// Recoil
     PlayerStats stats;
     UIManager uiManager;
-    PerkManager perkManager;
+    RunState run;   // Perks and power-ups of this match
     StatsManager statsManager;
     Melee melee;
 
@@ -93,7 +93,7 @@ public class WeaponShooting : MonoBehaviour
                 Weapon currentWeapon = inventory.GetItem(equipmentManager.currentlyEquippedWeapon);
                 float fireRate = currentWeapon.fireRate;
 
-                if (PerkManager.bulletLegionActive)     fireRate *= perkManager.GetShotLegionMultiplier();  // x2 damage & Shot speed perk
+                fireRate *= run.Multiplier(RunStat.FireInterval);   // Bullet Legion perk: shorter time between shots
                 if (Time.time > lastShotTime + fireRate)
                 {
                     lastShotTime = Time.time;
@@ -178,16 +178,15 @@ public class WeaponShooting : MonoBehaviour
             
             PlayerHUD.instance.UpdateScoreHeadHitAmount();
 
-            if (PowerUpManager.instaKillActive)         // Insta-Kill power-up
+            if (run.Has(RunStat.InstaKill))             // Insta-Kill power-up
             {
                 enemyStats.InstantKill();
                 return;
             }
 
-            int damage = currentWeapon.damage * 2;      // Headshots deal double damage
-            if (PerkManager.headBlowerActive)           damage *= 2;
-            if (PerkManager.bulletLegionActive)         damage *= 2;    // Bullet Legion perk: x2 damage and fire rate
-            enemyStats.TakeDamage(damage);
+            // Headshots deal double damage, more with Head Blower; Bullet Legion multiplies every bullet
+            float damage = currentWeapon.damage * 2f * run.Multiplier(RunStat.HeadshotDamage) * run.Multiplier(RunStat.Damage);
+            enemyStats.TakeDamage(Mathf.RoundToInt(damage));
             return;
         }
         if (hit.transform.gameObject.layer == LayerMask.NameToLayer("EnemyBody"))
@@ -198,15 +197,13 @@ public class WeaponShooting : MonoBehaviour
 
             PlayerHUD.instance.UpdateScoreHitAmount();
 
-            if (PowerUpManager.instaKillActive)         // Insta-Kill power-up
+            if (run.Has(RunStat.InstaKill))             // Insta-Kill power-up
             {
                 enemyStats.InstantKill();
                 return;
             }
 
-            int damage = currentWeapon.damage;
-            if (PerkManager.bulletLegionActive)         damage *= 2;    // Bullet Legion perk: x2 damage and fire rate
-            enemyStats.TakeDamage(damage);
+            enemyStats.TakeDamage(Mathf.RoundToInt(currentWeapon.damage * run.Multiplier(RunStat.Damage)));
         }
     }
 
@@ -400,11 +397,8 @@ public class WeaponShooting : MonoBehaviour
         if (!stats.IsDead() && !uiManager.GameIsPaused() && canReload && hasAmmoToLoad && melee.GetCanMelee())
             StartCoroutine(PlayReloadAnimation(slot));
     }
-    float CalculateReloadAnimationSpeed()
-    {
-        if (PerkManager.flyingHandActive)   return perkManager.GetReloadMultiplier();   // Perk to reload faster
-        else                                return anim.GetCurrentAnimatorStateInfo(0).length;
-    }
+    // Flying Hand perk: below 1 reloads faster. It used to replace the animation length with a fixed 0.5 s.
+    float CalculateReloadAnimationSpeed() => anim.GetCurrentAnimatorStateInfo(0).length * run.Multiplier(RunStat.ReloadTime);
     public IEnumerator PlayReloadAnimation(int slot)
     {
         float animationSpeed = CalculateReloadAnimationSpeed(); // Anim speed depending on if player has perk or not
@@ -488,7 +482,7 @@ public class WeaponShooting : MonoBehaviour
         shakeHolderTransform = GetComponentInChildren<ShakeTransform>();
         stats = GetComponent<PlayerStats>();
         uiManager = GetComponentInChildren<UIManager>();
-        perkManager = GetComponent<PerkManager>();
+        run = GameSession.FindRun(this);
         statsManager = GetComponentInChildren<StatsManager>();
         melee = GetComponentInChildren<Melee>();
     }

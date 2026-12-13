@@ -1,11 +1,12 @@
 using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
+using ZBattleYard.Core;
 
 public class CollisionDetection : MonoBehaviour
 {
     [SerializeField] WeaponDecals weaponDecals;
-    PerkManager perkManager;
+    RunState run;   // Perks and power-ups of this match
 
     [SerializeField] int damage = 10;
     [SerializeField] float impactForce = 30f;
@@ -39,12 +40,8 @@ public class CollisionDetection : MonoBehaviour
             if (enemyStats == null || enemyStats.IsDead() || !hitThisSwing.Add(enemyStats))
                 return;
 
-            if (PowerUpManager.instaKillActive) enemyStats.InstantKill();
-            else    // Normal damage
-            {
-                if (PerkManager.strikeActive)   enemyStats.TakeDamage(damage * perkManager.GetGoldenStrikeMultiplier());
-                else                            enemyStats.TakeDamage(damage);
-            }
+            if (run.Has(RunStat.InstaKill))   enemyStats.InstantKill();
+            else                            enemyStats.TakeDamage(Mathf.RoundToInt(damage * run.Multiplier(RunStat.MeleeDamage)));   // Golden Strike perk
             PlayerHUD.instance.UpdateScoreHitAmount();
         }
     }
@@ -70,7 +67,7 @@ public class CollisionDetection : MonoBehaviour
 
     void GetReferences()
     {
-        perkManager = GetComponentInParent<PerkManager>();
+        run = GameSession.FindRun(this);
     }
 }
 

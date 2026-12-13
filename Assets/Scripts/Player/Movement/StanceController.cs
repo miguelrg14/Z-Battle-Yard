@@ -68,21 +68,21 @@ public class StanceController : MonoBehaviour
     public void CheckSprintNStance()   // Sprinting && Stances exceptions
     {
         if (movementController.inputWASD.y <= 0.1f /*playerSettings.stamina <= 0*/) /// Sprint  [0.2f]
-            MovementController.isSprinting = false;
+            movementController.StopSprinting();
 
         if ((playerStance == PlayerStance.crouch) && StanceCheck(playerStandStance.stanceCollider.height))  /// Check if there's an object above player so he can change "Stance" when starts sprinting
         {
-            MovementController.isSprinting = false;
+            movementController.StopSprinting();
             return;
         }
         if ((playerStance == PlayerStance.prone) && StanceCheck(playerStandStance.stanceCollider.height))
         {
-            MovementController.isSprinting = false;
+            movementController.StopSprinting();
             return;
         }
         if ((playerStance == PlayerStance.prone) && StanceCheck(playerStandStance.stanceCollider.height))
         {
-            MovementController.isSprinting = false;
+            movementController.StopSprinting();
             return;
         }
         

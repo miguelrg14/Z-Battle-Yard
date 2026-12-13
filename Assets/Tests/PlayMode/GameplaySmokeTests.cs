@@ -4,6 +4,7 @@ using UnityEngine;
 using UnityEngine.AI;
 using UnityEngine.SceneManagement;
 using UnityEngine.TestTools;
+using ZBattleYard.Core;
 
 namespace ZBattleYard.Tests.PlayMode
 {
@@ -21,8 +22,6 @@ namespace ZBattleYard.Tests.PlayMode
         public IEnumerator ResetState()
         {
             Time.timeScale = 1f;
-            PowerUpManager.doublePointsActive = false;
-            PowerUpManager.instaKillActive = false;
             yield return null;
         }
 
@@ -150,15 +149,16 @@ namespace ZBattleYard.Tests.PlayMode
             Assert.Greater(spawner.enemyList.Count, 0, "No zombie spawned within " + WaveTimeout + " seconds");
 
             CharacterStats zombie = spawner.enemyList[0];
-            int scoreBefore = score.currentScore;
-            int killsBefore = StatsManager.kills;
+            RunState run = Object.FindAnyObjectByType<GameSession>().Run;
+            int scoreBefore = score.Money;
+            int killsBefore = run.Kills;
 
             zombie.InstantKill();
             yield return null;
 
             Assert.IsTrue(zombie.IsDead());
-            Assert.AreEqual(scoreBefore + score.scoreAmountOnKill, score.currentScore, "A kill must award the kill points once");
-            Assert.AreEqual(killsBefore + 1, StatsManager.kills, "A kill must be counted once");
+            Assert.AreEqual(scoreBefore + score.scoreAmountOnKill, score.Money, "A kill must award the kill points once");
+            Assert.AreEqual(killsBefore + 1, run.Kills, "A kill must be counted once");
         }
 
         [UnityTest]

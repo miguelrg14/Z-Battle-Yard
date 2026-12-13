@@ -1,6 +1,7 @@
 using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
+using ZBattleYard.Core;
 
 [CreateAssetMenu(fileName = "new Perk", menuName = "Perks/Perk")]
 public class Perk : ScriptableObject
@@ -12,6 +13,9 @@ public class Perk : ScriptableObject
     public Sprite icon;
     public AudioClip pickupSound;
     public AudioClip machineSound;
+
+    [Tooltip("What the perk changes, for the whole match.")]
+    public StatModifier[] modifiers;
 }
 public enum PerkType
 {

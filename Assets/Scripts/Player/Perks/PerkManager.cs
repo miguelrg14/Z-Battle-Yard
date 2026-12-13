@@ -1,165 +1,53 @@
 using System;
-using System.Collections;
-using System.Collections.Generic;
 using UnityEngine;
 using ZBattleYard.Core;
 
+/// <summary>
+/// The perks the player has bought. A perk is data: its asset lists what it changes (<see cref="Perk.modifiers"/>), and
+/// buying it adds those modifiers to the match's <see cref="RunState"/>, where every system reads them. Adding a perk is
+/// a new asset, with no code here.
+/// </summary>
 public class PerkManager : MonoBehaviour
 {
-    WeaponShooting shooting;
     [SerializeField] PerkUIManager perkUIManager;
-    PlayerPickup playerPickup;
-    Inventory inventory;
-    StaminaProgressBar staminaProgressBar;
-    PlayerStats stats;
-    CollisionDetection collisionDetection;  // Melee gun collision detection with objects & enemies
 
     [SerializeField] int perkInventoryLength = 10;
     [SerializeField] public Perk[] perkList;
 
-    [Header("Power Ups")]
-    [SerializeField] public static bool speedMasterActive;
-    [SerializeField] public static bool holsterMasterActive;
-    [SerializeField] public static bool armoredFortActive;
-    [SerializeField] public static bool bulletLegionActive;
-    [SerializeField] public static bool flyingHandActive;
+    RunState run;
 
-    [SerializeField] public static bool headBlowerActive;
-    [SerializeField] public static bool wildcardActive;
-    [SerializeField] public static bool devilPactActive;
-    [SerializeField] public static bool strikeActive;
+    void Awake() => run = GameSession.FindRun(this);
 
-    [Space]
-    [Header("Perk Multipliers")]
-    [Range(0.5f, 1.0f)][SerializeField] float shotLegionMultiplier = 0.8f;
-    [Range(0.2f, 1.0f)][SerializeField] float reloadMultiplier = 0.5f;
-    public bool activateSpeedMaster = false;
-    [Range(1.1f, 2.0f)][SerializeField] float staminaMultiplier = 1.5f;
-    [Range(1.01f, 2.0f)][SerializeField] float speedMultiplier = 1.1f;
-    [Range(1, 6)][SerializeField] int strikeMultiplier = 2;
-    public bool activateArmoredFort = false;
-    [Range(2, 3)][SerializeField] int healthMultiplier = 2;
-    [Range(1, 6)][SerializeField] int headBlowerMultiplier = 2;
-
-    void Awake()    => GetReferences();
-    void Start()    => InitVariables();
-
-    #region - Logic -
-
-    public void ActivatePowerUpGameChanger(Perk perk)
+    void Start()
     {
-        PerkType type = perk.perkType;
+        Array.Resize(ref perkList, perkInventoryLength);
+
+        // Perks set in the Inspector (to test them) work as if they had been bought
+        foreach (Perk perk in perkList)
+            if (perk != null)
+                Apply(perk);
+    }
+
+    public bool Has(Perk perk) => perk != null && run.HasEffect(perk);
+
+    /// <summary>Gives the player <paramref name="perk"/>. False if it already has it or every perk slot is used.</summary>
+    public bool Acquire(Perk perk)
+    {
+        if (perk == null || Has(perk))
+            return false;
 
         int freeSlot = SlotUtility.FirstEmptySlot(perkList);
         if (freeSlot < 0)   // All perk slots are used (the old code overwrote the first perk)
-            return;
-        perkList[freeSlot] = perk;   // Insert perk in player's perks array list
-        perkUIManager.AddPowerUpImageFeedback(perk);   // UI Feedback
+            return false;
 
-        if (type == PerkType.speedMaster)
-            ActivateSpeedMaster();
-        if (type == PerkType.holsterMaster)
-            ActivateHolsterMaster();
-        if (type == PerkType.armoredFort)
-            ActivateArmoredFort();
-        if (type == PerkType.bulletLegion)
-            ActivateBulletLegion();
-        if (type == PerkType.flyingHand)
-            ActivateFlyingHand();
-        if (type == PerkType.headBlower)
-            ActivateHeadBlower();
-        if (type == PerkType.wildcard)
-            ActivateWildcard();
-        if (type == PerkType.devilPact)
-            ActivateDevilPact();
-        if (type == PerkType.goldenStrike)
-            ActivateGoldenStrike();
+        perkList[freeSlot] = perk;
+        Apply(perk);
+        return true;
     }
 
-    #region - PowerUp Activation Methods -
-
-    void ActivateSpeedMaster()
+    void Apply(Perk perk)
     {
-        speedMasterActive = true;
-        activateSpeedMaster = true;
+        run.AddEffect(perk, perk.modifiers);
+        perkUIManager.Show(perk);
     }
-    void ActivateHolsterMaster() 
-    {
-        holsterMasterActive = true;
-        inventory.SetCapacity(3);   // It only resized the array: inventorySpace stayed 2, so Max Ammo never refilled the third weapon
-    }
-    void ActivateArmoredFort() 
-    {
-        armoredFortActive = true;
-        activateArmoredFort = true;
-    }
-    void ActivateBulletLegion() 
-    {
-        bulletLegionActive = true;
-    }
-    void ActivateFlyingHand()  
-    {
-        flyingHandActive = true;
-    }
-    void ActivateHeadBlower()   
-    {
-        headBlowerActive = true;
-    }
-    void ActivateWildcard()  
-    {
-        wildcardActive = true;
-    }
-    void ActivateDevilPact()   
-    {
-        devilPactActive = true;
-    }
-    void ActivateGoldenStrike()  
-    {
-        strikeActive = true;
-    }
-
-    #endregion
-
-    void ResetPerks()
-    {
-        speedMasterActive = false;
-        holsterMasterActive = false;
-        armoredFortActive = false;
-        bulletLegionActive = false;
-        flyingHandActive = false;
-        headBlowerActive = false;
-        wildcardActive = false;
-        devilPactActive = false;
-        strikeActive = false;
-    }
-
-    public float GetShotLegionMultiplier()  =>  shotLegionMultiplier;
-    public float GetReloadMultiplier()      =>  reloadMultiplier;
-    public float GetStaminaMultiplier()     =>  staminaMultiplier;
-    public float GetSpeedMultiplier()       =>  speedMultiplier;
-    public int GetGoldenStrikeMultiplier()  =>  strikeMultiplier;
-    public int GetHealthMultiplier()        =>  healthMultiplier;
-    public int GetHeadBlowerMultiplier()    =>  headBlowerMultiplier;
-
-    #endregion
-
-    #region - Reference & Init -
-
-    void GetReferences()
-    {
-        shooting = GetComponent<WeaponShooting>();
-        playerPickup = GetComponent<PlayerPickup>();
-        inventory = GetComponent<Inventory>();
-        staminaProgressBar = GetComponentInChildren<StaminaProgressBar>();
-        stats = GetComponent<PlayerStats>();
-        collisionDetection = GetComponentInChildren<CollisionDetection>();
-    }
-
-    void InitVariables()
-    {
-        ResetPerks();
-        Array.Resize(ref perkList, perkInventoryLength);   // Resize perk list
-    }
-
-    #endregion
 }

@@ -2,6 +2,7 @@ using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.SceneManagement;
+using ZBattleYard.Core;
 
 public class PlayerStats : CharacterStats
 {
@@ -11,7 +12,9 @@ public class PlayerStats : CharacterStats
     UIManager ui;
     PlayerHUD hud;
     StatsManager statsManager;
-    PerkManager perkManager;
+    RunState run;   // Perks of this match (Armored Fort, Speed Master)
+    int baseMaxHealth;
+    float baseMaxStamina;
     MovementController movementController;
     SFXManager sFXManager;
 
@@ -29,20 +32,20 @@ public class PlayerStats : CharacterStats
     [SerializeField] AudioSource staminaBreath_Sfx;
     float staminaBreath_DefaultVolume = 1;
 
-    public static bool healthRegenerated = true;
-    public static bool staminaRegenerated = true;
+    bool healthRegenerated = true;
+    bool staminaRegenerated = true;
 
     [Header("Health")]
     [SerializeField] float healthRegenStartTime = 5f;
     float healthCountdown = 0f;
-    public static bool healthResetCooldown;
+    bool healthResetCooldown;
     [SerializeField] int healthRegenPerSecond = 5;
-    float decimalHealth;
+    float regenFraction;    // Regenerated health below 1 point, carried over
 
     [Header("Stamina")]
     [SerializeField] float staminaRegenStartTime = 2f;
     float staminaCountdown = 0f;
-    public static bool staminaResetCooldown;
+    bool staminaResetCooldown;
     [SerializeField] float staminaRegenPerSecond = 20f;
 
     void Awake() => GetReferences();
@@ -60,14 +63,6 @@ public class PlayerStats : CharacterStats
 
     void UpdateHealth()
     {
-        if (perkManager.activateArmoredFort)    // Armored Fort (Health) Perk
-        {
-            health *= perkManager.GetHealthMultiplier();
-            maxHealth *= perkManager.GetHealthMultiplier();
-
-            perkManager.activateArmoredFort = false;
-        }
-
         if (healthResetCooldown)
         {
             healthCountdown = healthRegenStartTime;
@@ -110,14 +105,12 @@ public class PlayerStats : CharacterStats
 
         if (healthCountdown <= 0)
         {
-            if (initHealthRegenValue)
-            {
-                decimalHealth = health;
-                initHealthRegenValue = false;
-            }
-
-            decimalHealth += healthRegenPerSecond * Time.deltaTime;
-            health = Mathf.RoundToInt(decimalHealth);
+            // Regenerates on top of the current health, carrying the fraction to the next frame. It used to rebuild
+            // health from a copy taken at the last hit, so a heal, a perk or SetHealthTo in between was undone
+            regenFraction += healthRegenPerSecond * Time.deltaTime;
+            int whole = (int)regenFraction;
+            health += whole;
+            regenFraction -= whole;
 
             if (health >= maxHealth)
             {
@@ -131,6 +124,7 @@ public class PlayerStats : CharacterStats
     public override void TakeDamage(int damage)
     {
         base.TakeDamage(damage);
+        healthResetCooldown = true;     // Regeneration waits again after every hit
         hurt_AudioSource.PlayOneShot(playerHurt_AudioClip);
     }
     #endregion
@@ -138,16 +132,8 @@ public class PlayerStats : CharacterStats
     #region Stamina
     void UpdateStamina()
     {
-        if (perkManager.activateSpeedMaster)    // Speed Master (stamina) Perk
-        {
-            stamina *= perkManager.GetStaminaMultiplier();
-            maxStamina *= perkManager.GetStaminaMultiplier();
-
-            perkManager.activateSpeedMaster = false;
-        }
-
         if(stamina <= 0)    // Stop sprinting if there's no stamina
-            MovementController.isSprinting = false;
+            movementController.StopSprinting();
 
         if (movementController.IsSprinting())  
         {
@@ -205,12 +191,40 @@ public class PlayerStats : CharacterStats
 
     #endregion
 
+    /// <summary>
+    /// Max health and stamina follow the perks (Armored Fort, Speed Master). The current values keep their proportion,
+    /// as the old one-off multiplication did.
+    /// </summary>
+    void ApplyRunModifiers()
+    {
+        int newMaxHealth = Mathf.RoundToInt(baseMaxHealth * run.Multiplier(RunStat.MaxHealth));
+        if (newMaxHealth != maxHealth && maxHealth > 0)
+        {
+            health = Mathf.RoundToInt(health * (float)newMaxHealth / maxHealth);
+            maxHealth = newMaxHealth;
+            CheckHealth();
+        }
+
+        float newMaxStamina = baseMaxStamina * run.Multiplier(RunStat.MaxStamina);
+        if (!Mathf.Approximately(newMaxStamina, maxStamina) && maxStamina > 0f)
+        {
+            stamina *= newMaxStamina / maxStamina;
+            maxStamina = newMaxStamina;
+            CheckStamina();
+        }
+    }
+
+    void OnDestroy() => run.ModifiersChanged -= ApplyRunModifiers;
+
     void GetReferences()
     {
         hud = GetComponent<PlayerHUD>();
         ui = GetComponent<UIManager>();
         statsManager = GetComponentInChildren<StatsManager>();
-        perkManager = GetComponent<PerkManager>();
+        run = GameSession.FindRun(this);
+        run.ModifiersChanged += ApplyRunModifiers;
+        baseMaxHealth = maxHealth;
+        baseMaxStamina = maxStamina;
         movementController = GetComponentInParent<MovementController>();
         sFXManager = GetComponentInChildren<SFXManager>();
     }
