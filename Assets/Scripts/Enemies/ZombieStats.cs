@@ -57,7 +57,8 @@ public class ZombieStats : CharacterStats
         animator.enabled = true;
         animator.Rebind();          // Back to the default pose and state after the ragdoll moved the bones
 
-        if (agent.enabled && !agent.isOnNavMesh)
+        agent.enabled = true;       // Disabled on death so the corpse is not an obstacle for the other agents
+        if (!agent.isOnNavMesh)
             agent.Warp(transform.position);
         if (agent.isOnNavMesh)
         {
@@ -78,8 +79,9 @@ public class ZombieStats : CharacterStats
 
         animator.enabled = false;   // Ragdoll takes over
         zombieController.enabled = false;
-        if (agent.isOnNavMesh)
-            agent.isStopped = true;
+        // A stopped agent still takes part in local avoidance: the others kept steering around an invisible
+        // cylinder where the zombie died (not even where the ragdoll ends up) and jammed against each other
+        agent.enabled = false;
         SetRagdoll(true);
 
         despawnRoutine = StartCoroutine(DespawnAfter(destroyTimer_AfterDie));

@@ -1,6 +1,7 @@
 using System.Collections;
 using NUnit.Framework;
 using UnityEngine;
+using UnityEngine.AI;
 using UnityEngine.SceneManagement;
 using UnityEngine.TestTools;
 
@@ -115,6 +116,7 @@ namespace ZBattleYard.Tests.PlayMode
             yield return null;
             foreach (Rigidbody bone in zombie.GetComponentsInChildren<Rigidbody>())
                 Assert.IsFalse(bone.isKinematic, "Ragdoll bones must become physical when the zombie dies");
+            Assert.IsFalse(zombie.GetComponent<NavMeshAgent>().enabled, "A dead zombie must not keep its NavMeshAgent: the others would steer around it");
 
             // The ragdoll stays for a while, then the zombie is released instead of destroyed.
             // Every other zombie is killed as it spawns so the player survives and the wave can end.
@@ -135,6 +137,7 @@ namespace ZBattleYard.Tests.PlayMode
             Assert.AreEqual(reused.GetMaxHealth(), reused.GetHealth(), "A reused zombie must come back with full health");
             foreach (Rigidbody bone in reused.GetComponentsInChildren<Rigidbody>())
                 Assert.IsTrue(bone.isKinematic, "A reused zombie must come back with its ragdoll off");
+            Assert.IsTrue(reused.GetComponent<NavMeshAgent>().enabled, "A reused zombie must get its NavMeshAgent back");
         }
 
         static void KillAll(EnemySpawner spawner)
