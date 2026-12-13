@@ -117,6 +117,10 @@ namespace ZBattleYard.Tests.PlayMode
             foreach (Rigidbody bone in zombie.GetComponentsInChildren<Rigidbody>())
                 Assert.IsFalse(bone.isKinematic, "Ragdoll bones must become physical when the zombie dies");
             Assert.IsFalse(zombie.GetComponent<NavMeshAgent>().enabled, "A dead zombie must not keep its NavMeshAgent: the others would steer around it");
+            int deadBodyLayer = LayerMask.NameToLayer(ZombieStats.DeadBodyLayerName);
+            Assert.GreaterOrEqual(deadBodyLayer, 0, "The DeadBody layer is missing from the project settings");
+            foreach (Collider bone in zombie.GetComponentsInChildren<Collider>())
+                Assert.AreEqual(deadBodyLayer, bone.gameObject.layer, "Dead bones must move to the DeadBody layer so bullets go through them");
 
             // The ragdoll stays for a while, then the zombie is released instead of destroyed.
             // Every other zombie is killed as it spawns so the player survives and the wave can end.
@@ -138,6 +142,8 @@ namespace ZBattleYard.Tests.PlayMode
             foreach (Rigidbody bone in reused.GetComponentsInChildren<Rigidbody>())
                 Assert.IsTrue(bone.isKinematic, "A reused zombie must come back with its ragdoll off");
             Assert.IsTrue(reused.GetComponent<NavMeshAgent>().enabled, "A reused zombie must get its NavMeshAgent back");
+            foreach (Collider bone in reused.GetComponentsInChildren<Collider>())
+                Assert.AreNotEqual(deadBodyLayer, bone.gameObject.layer, "A reused zombie must get its hitbox layers back");
         }
 
         static void KillAll(EnemySpawner spawner)

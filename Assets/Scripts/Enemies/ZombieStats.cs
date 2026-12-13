@@ -27,6 +27,13 @@ public class ZombieStats : CharacterStats
     Rigidbody[] ragdollBodies;
     CollisionDetectionMode[] ragdollDetectionModes;
 
+    // Dead bones move to their own layer, which the shot raycast ignores, so a corpse no longer stops the bullets
+    // meant for the zombie behind it. Their original layers come back when the zombie is reused.
+    public const string DeadBodyLayerName = "DeadBody";
+    Collider[] ragdollColliders;
+    int[] ragdollColliderLayers;
+    int deadBodyLayer = -1;
+
     /// <summary>Set by the spawner that owns the pool. Without it the zombie is destroyed after dying.</summary>
     Action<ZombieStats> releaseToPool;
     Coroutine despawnRoutine;
@@ -128,6 +135,16 @@ public class ZombieStats : CharacterStats
                 body.isKinematic = true;
             }
         }
+
+        SetRagdollLayers(ragdoll);
+    }
+
+    void SetRagdollLayers(bool dead)
+    {
+        if (deadBodyLayer < 0)
+            return;     // Layer missing from the project settings: keep the original layers
+        for (int i = 0; i < ragdollColliders.Length; i++)
+            ragdollColliders[i].gameObject.layer = dead ? deadBodyLayer : ragdollColliderLayers[i];
     }
 
     void DropPowerUp()
@@ -153,6 +170,12 @@ public class ZombieStats : CharacterStats
         ragdollDetectionModes = new CollisionDetectionMode[ragdollBodies.Length];
         for (int i = 0; i < ragdollBodies.Length; i++)
             ragdollDetectionModes[i] = ragdollBodies[i].collisionDetectionMode;
+
+        ragdollColliders = GetComponentsInChildren<Collider>(true);
+        ragdollColliderLayers = new int[ragdollColliders.Length];
+        for (int i = 0; i < ragdollColliders.Length; i++)
+            ragdollColliderLayers[i] = ragdollColliders[i].gameObject.layer;
+        deadBodyLayer = LayerMask.NameToLayer(DeadBodyLayerName);
     }
     public override void InitVariables()
     {

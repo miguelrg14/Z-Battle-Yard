@@ -51,7 +51,7 @@ TagManager:
   - Glass
   - Wood
   - Water
-  - 
+  - DeadBody
   m_SortingLayers:
   - name: Default
     uniqueID: 0

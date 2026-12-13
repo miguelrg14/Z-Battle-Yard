@@ -117,6 +117,9 @@ public class WeaponShooting : MonoBehaviour
         cameraRecoil.RecoilFire();
         WeaponSway.NotifyFired();
 
+        // Auto sync transforms is off: without this the bone hitboxes are where the last physics step left them
+        // (up to a fixed step behind the animation the player is aiming at), not where the zombie is drawn
+        Physics.SyncTransforms();
         if (Physics.Raycast(ray, out hit, currentWeapon.range, shootingAvoidLayers))
         {
             ShowVisualFeedback(hit);
@@ -515,6 +518,7 @@ public class WeaponShooting : MonoBehaviour
         canShoot = true;
         canReload = true;
         shootingAvoidLayers = ~shootingAvoidLayers; // Layermask (to avoid "Player" layermask)
+        shootingAvoidLayers &= ~LayerMask.GetMask(ZombieStats.DeadBodyLayerName);   // Bullets go through corpses to the zombie behind
         canPlay_EmptyMagSound = true;
     }
     void OnDisable()
