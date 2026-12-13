@@ -94,6 +94,78 @@ namespace ZBattleYard.Tests.PlayMode
             Assert.AreEqual(killsBefore + 1, StatsManager.kills, "A kill must be counted once");
         }
 
+        [UnityTest]
+        public IEnumerator TrainStation_DeadZombie_GoesBackToThePool_AndIsReused()
+        {
+            yield return LoadScene(GameScene);
+            var spawner = Object.FindAnyObjectByType<EnemySpawner>();
+            Assert.IsNotNull(spawner, "EnemySpawner not found");
+
+            Time.timeScale = 4f;
+            yield return WaitUntilOrTimeout(() => spawner.enemyList.Count > 0);
+            int prewarmed = CountZombieInstances();
+            Assert.Greater(prewarmed, 0, "The pool should be prewarmed when the level loads");
+            Assert.Greater(spawner.enemyList.Count, 0, "No zombie spawned within " + WaveTimeout + " seconds");
+
+            var zombie = (ZombieStats)spawner.enemyList[0];
+            foreach (Rigidbody bone in zombie.GetComponentsInChildren<Rigidbody>())
+                Assert.IsTrue(bone.isKinematic, "Ragdoll bones must be kinematic while the zombie is alive");
+
+            zombie.InstantKill();
+            yield return null;
+            foreach (Rigidbody bone in zombie.GetComponentsInChildren<Rigidbody>())
+                Assert.IsFalse(bone.isKinematic, "Ragdoll bones must become physical when the zombie dies");
+
+            // The ragdoll stays for a while, then the zombie is released instead of destroyed.
+            // Every other zombie is killed as it spawns so the player survives and the wave can end.
+            yield return WaitUntilOrTimeout(() => !zombie.gameObject.activeSelf, () => KillAll(spawner));
+            Assert.IsTrue(zombie != null, "The dead zombie was destroyed instead of going back to the pool");
+            Assert.IsFalse(zombie.gameObject.activeSelf, "The dead zombie never went back to the pool");
+            CollectionAssert.DoesNotContain(spawner.enemyList, zombie);
+
+            // The second wave must reuse pooled zombies: no new instance, and they come back alive with full health
+            int zombiesCreated = CountZombieInstances();
+            ZombieStats reused = null;
+            yield return WaitUntilOrTimeout(() => (reused = FirstAliveZombie(spawner)) != null && spawner.GetRoundNumb_UI() >= 2,
+                                            () => { if (spawner.GetRoundNumb_UI() < 2) KillAll(spawner); });
+            Time.timeScale = 1f;
+
+            Assert.IsNotNull(reused, "The second wave did not spawn within " + WaveTimeout + " seconds");
+            Assert.AreEqual(zombiesCreated, CountZombieInstances(), "The second wave instantiated zombies instead of reusing the pool");
+            Assert.AreEqual(reused.GetMaxHealth(), reused.GetHealth(), "A reused zombie must come back with full health");
+            foreach (Rigidbody bone in reused.GetComponentsInChildren<Rigidbody>())
+                Assert.IsTrue(bone.isKinematic, "A reused zombie must come back with its ragdoll off");
+        }
+
+        static void KillAll(EnemySpawner spawner)
+        {
+            foreach (CharacterStats enemy in spawner.enemyList.ToArray())
+                if (enemy != null && !enemy.IsDead())
+                    enemy.InstantKill();
+        }
+
+        static ZombieStats FirstAliveZombie(EnemySpawner spawner)
+        {
+            foreach (CharacterStats enemy in spawner.enemyList)
+                if (enemy is ZombieStats zombieStats && !zombieStats.IsDead())
+                    return zombieStats;
+            return null;
+        }
+
+        static int CountZombieInstances() =>
+            Object.FindObjectsByType<ZombieStats>(FindObjectsInactive.Include).Length;
+
+        static IEnumerator WaitUntilOrTimeout(System.Func<bool> condition, System.Action everyFrame = null)
+        {
+            float waited = 0f;
+            while (!condition() && waited < WaveTimeout)
+            {
+                everyFrame?.Invoke();
+                waited += Time.unscaledDeltaTime;
+                yield return null;
+            }
+        }
+
         static IEnumerator LoadScene(string sceneName)
         {
             AsyncOperation load = SceneManager.LoadSceneAsync(sceneName, LoadSceneMode.Single);

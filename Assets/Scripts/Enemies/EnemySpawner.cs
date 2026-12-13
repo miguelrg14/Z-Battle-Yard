@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
 using ZBattleYard.Core;
+using UnityEngine.Pool;
 using UnityEngine.UI;
 
 public class EnemySpawner : MonoBehaviour
@@ -44,6 +45,13 @@ public class EnemySpawner : MonoBehaviour
     [SerializeField] CanvasGroup countDownCanvas;
     [SerializeField] TextMeshProUGUI countdownTimerText;
 
+    [Header("Pooling")]
+    [Tooltip("Zombies created when the level loads, so the first waves do not instantiate anything.")]
+    [SerializeField] int prewarmZombies = 10;
+    ObjectPool<ZombieStats> zombiePool;
+    Transform pooledZombiesRoot;     // Inactive parent: zombies created under it do not run Awake until they are spawned
+    Transform activeZombiesRoot;
+
     SpawnState state = SpawnState.COUNTING;
     public static int currentWave;    // Current wave based in array position
     int roundCount = 0; // Current wave based in HUD round.text
@@ -52,9 +60,14 @@ public class EnemySpawner : MonoBehaviour
     public static bool enemyDied_RoundCheck;
     float spawnDelayTimer;
 
-    void Awake() => GetReferences();
+    void Awake()
+    {
+        GetReferences();
+        CreateZombiePool();
+    }
     void Start()
     {
+        PrewarmZombiePool();
         InitializeVariables();
         InitializeRoundsInfo();
         for (int i = 0; i < spawners.Length; i++)
@@ -167,9 +180,12 @@ public class EnemySpawner : MonoBehaviour
         Transform randomSpawner = activeSpawners[UnityEngine.Random.Range(0, activeSpawners.Count)];
         waves[currentWave].enemyAmount--;
 
-        GameObject newEnemy = Instantiate(enemy, randomSpawner.position, randomSpawner.rotation);
-        CharacterStats newEnemyStats = newEnemy.GetComponent<CharacterStats>();
-        enemyList.Add(newEnemyStats);
+        // Take a zombie from the pool instead of instantiating one (the prefab is the same for every wave)
+        ZombieStats newEnemy = zombiePool.Get();
+        newEnemy.transform.SetPositionAndRotation(randomSpawner.position, randomSpawner.rotation);
+        newEnemy.gameObject.SetActive(true);
+        newEnemy.OnSpawned();
+        enemyList.Add(newEnemy);
         SmokeTestMode.Log($"Zombie spawned (wave {roundCount + 1}, {enemyList.Count} alive)");
     }
 
@@ -199,6 +215,55 @@ public class EnemySpawner : MonoBehaviour
     }
 
     public int GetRoundNumb_UI()   =>  (roundCount + 1);
+
+    #region Zombie pool
+
+    void CreateZombiePool()
+    {
+        GameObject pooled = new GameObject("Zombies (pooled)");
+        pooled.SetActive(false);
+        pooledZombiesRoot = pooled.transform;
+        activeZombiesRoot = new GameObject("Zombies").transform;
+
+        zombiePool = new ObjectPool<ZombieStats>(
+            createFunc: CreatePooledZombie,
+            actionOnGet: null,                  // SpawnZombie places and activates it
+            actionOnRelease: OnZombieReleased,
+            actionOnDestroy: zombieStats => { if (zombieStats != null) Destroy(zombieStats.gameObject); },
+            collectionCheck: true,
+            defaultCapacity: maximumRoundZombiesOnMap,
+            maxSize: maximumRoundZombiesOnMap * 2);
+    }
+
+    ZombieStats CreatePooledZombie()
+    {
+        // Instantiated under an inactive parent, so Awake/OnEnable (and the NavMeshAgent) only run when it is spawned on the NavMesh
+        GameObject newZombie = Instantiate(zombie, pooledZombiesRoot);
+        newZombie.SetActive(false);
+        newZombie.transform.SetParent(activeZombiesRoot, false);
+
+        ZombieStats zombieStats = newZombie.GetComponent<ZombieStats>();
+        zombieStats.SetPool(zombiePool.Release);
+        return zombieStats;
+    }
+
+    void OnZombieReleased(ZombieStats zombieStats)
+    {
+        enemyList.Remove(zombieStats);
+        zombieStats.gameObject.SetActive(false);
+    }
+
+    void PrewarmZombiePool()
+    {
+        int amount = Mathf.Min(prewarmZombies, maximumRoundZombiesOnMap);
+        List<ZombieStats> created = new List<ZombieStats>(amount);
+        for (int i = 0; i < amount; i++)
+            created.Add(zombiePool.Get());
+        foreach (ZombieStats zombieStats in created)
+            zombiePool.Release(zombieStats);
+    }
+
+    #endregion
 
     void GetReferences()
     {

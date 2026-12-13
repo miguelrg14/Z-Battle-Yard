@@ -93,6 +93,14 @@ public class ZombieController : MonoBehaviour
         stats = GetComponent<ZombieStats>();
         zombieSoundManager = GetComponent<ZombieSoundManager>();
     }
+    /// <summary>Called when the zombie comes out of the pool: speed for the current wave, fresh attack timer and animator state.</summary>
+    public void ResetForSpawn()
+    {
+        Initialize();
+        anim.ResetTrigger("attack");
+        anim.SetFloat("Speed", 0f);
+    }
+
     void Initialize()
     {
         target = PlayerTarget.instance;

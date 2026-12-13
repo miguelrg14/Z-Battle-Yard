@@ -1,4 +1,5 @@
-using System.Collections.Generic;
+using System;
+using System.Collections;
 using UnityEngine;
 using ZBattleYard.Core;
 using UnityEngine.AI;
@@ -12,6 +13,7 @@ public class ZombieStats : CharacterStats
     [SerializeField] int damage = 40;
     public float attackSpeed = 0.65f;
 
+    [Tooltip("Seconds the ragdoll stays on the ground before the zombie goes back to the pool (or is destroyed).")]
     [SerializeField] float destroyTimer_AfterDie = 10f;
     [SerializeField] int baseHealth = 100;
     [SerializeField] [Range(0.5f, 2f)] float healthMultiplierPerRound = 1f;
@@ -20,12 +22,52 @@ public class ZombieStats : CharacterStats
     [SerializeField] PowerUp[] powerUps;
     [SerializeField] [Range(0.0f, 100.0f)] int dropPowerUpProbability = 2;
 
-    int enemyListId;
+    // Ragdoll: the bone rigidbodies stay kinematic while the zombie is alive (the Animator drives them),
+    // and only become physical when it dies. Dynamic bones under an Animator cost physics time for nothing.
+    Rigidbody[] ragdollBodies;
+    CollisionDetectionMode[] ragdollDetectionModes;
 
-    void Awake() => GetReferences();
+    /// <summary>Set by the spawner that owns the pool. Without it the zombie is destroyed after dying.</summary>
+    Action<ZombieStats> releaseToPool;
+    Coroutine despawnRoutine;
+
+    void Awake()
+    {
+        GetReferences();
+        SetRagdoll(false);
+    }
     void Start() => InitVariables();
 
     public void DealDamage(CharacterStats statsToDamage) => statsToDamage.TakeDamage(damage);   // Damaging functionality
+
+    public void SetPool(Action<ZombieStats> release) => releaseToPool = release;
+
+    /// <summary>Called by the spawner every time the zombie is taken from the pool, after it is activated at the spawn point.</summary>
+    public void OnSpawned()
+    {
+        if (despawnRoutine != null)
+        {
+            StopCoroutine(despawnRoutine);
+            despawnRoutine = null;
+        }
+
+        InitVariables();
+        SetRagdoll(false);
+
+        animator.enabled = true;
+        animator.Rebind();          // Back to the default pose and state after the ragdoll moved the bones
+
+        if (agent.enabled && !agent.isOnNavMesh)
+            agent.Warp(transform.position);
+        if (agent.isOnNavMesh)
+        {
+            agent.ResetPath();
+            agent.isStopped = false;
+        }
+
+        zombieController.enabled = true;
+        zombieController.ResetForSpawn();
+    }
 
     public override void Die()
     {
@@ -38,7 +80,20 @@ public class ZombieStats : CharacterStats
         zombieController.enabled = false;
         if (agent.isOnNavMesh)
             agent.isStopped = true;
-        Destroy(gameObject, destroyTimer_AfterDie);
+        SetRagdoll(true);
+
+        despawnRoutine = StartCoroutine(DespawnAfter(destroyTimer_AfterDie));
+    }
+
+    IEnumerator DespawnAfter(float seconds)
+    {
+        yield return new WaitForSeconds(seconds);
+        despawnRoutine = null;
+
+        if (releaseToPool != null)
+            releaseToPool(this);
+        else
+            Destroy(gameObject);
     }
 
     /// <summary>Kill caused by the Nuke power-up. Same rewards as a normal kill.</summary>
@@ -48,14 +103,39 @@ public class ZombieStats : CharacterStats
             Die();
     }
 
+    void SetRagdoll(bool ragdoll)
+    {
+        for (int i = 0; i < ragdollBodies.Length; i++)
+        {
+            Rigidbody body = ragdollBodies[i];
+            if (ragdoll)
+            {
+                body.isKinematic = false;
+                body.collisionDetectionMode = ragdollDetectionModes[i];
+                body.WakeUp();
+            }
+            else
+            {
+                if (!body.isKinematic)
+                {
+                    body.linearVelocity = Vector3.zero;
+                    body.angularVelocity = Vector3.zero;
+                }
+                // Kinematic bodies only support speculative continuous detection; setting it first avoids a warning
+                body.collisionDetectionMode = CollisionDetectionMode.ContinuousSpeculative;
+                body.isKinematic = true;
+            }
+        }
+    }
+
     void DropPowerUp()
     {
         if (powerUps == null || powerUps.Length == 0)
             return;
 
-        if (ScoreRules.ShouldDropLoot(Random.Range(0, 100), dropPowerUpProbability))
+        if (ScoreRules.ShouldDropLoot(UnityEngine.Random.Range(0, 100), dropPowerUpProbability))
         {
-            PowerUp powerUp = powerUps[Random.Range(0, powerUps.Length)];
+            PowerUp powerUp = powerUps[UnityEngine.Random.Range(0, powerUps.Length)];
             GameObject powerUpObject = Instantiate(powerUp.prefab, transform.position + Vector3.up, Quaternion.identity);
             powerUpObject.SetActive(true);
         }
@@ -66,12 +146,16 @@ public class ZombieStats : CharacterStats
         animator = GetComponent<Animator>();
         zombieController = GetComponent<ZombieController>();
         agent = GetComponent<NavMeshAgent>();
+
+        ragdollBodies = GetComponentsInChildren<Rigidbody>(true);
+        ragdollDetectionModes = new CollisionDetectionMode[ragdollBodies.Length];
+        for (int i = 0; i < ragdollBodies.Length; i++)
+            ragdollDetectionModes[i] = ragdollBodies[i].collisionDetectionMode;
     }
     public override void InitVariables()
     {
         maxHealth = WaveRules.ZombieHealth(baseHealth, EnemySpawner.currentWave, healthMultiplierPerRound);
         SetHealthTo(maxHealth);
         isDead = false;
-
     }
 }
