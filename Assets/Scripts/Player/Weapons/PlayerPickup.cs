@@ -41,6 +41,9 @@ public class PlayerPickup : MonoBehaviour
 
     #region - Logic -
 
+    /// <summary>Interacts with whatever the player is looking at: the same as pressing the interact key.</summary>
+    public void Interact() => Interactions();
+
     /// <summary>
     ///     Method just called when player uses binded key to interact with objects
     /// </summary>

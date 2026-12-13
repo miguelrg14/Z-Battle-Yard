@@ -1,0 +1,243 @@
+using System.Collections;
+using System.Linq;
+using NUnit.Framework;
+using UnityEngine;
+using UnityEngine.TestTools;
+
+namespace ZBattleYard.Tests.PlayMode
+{
+    /// <summary>
+    /// Safety net for the refactor: what the player can do in a match, checked end to end in the real scene.
+    /// They go through <see cref="GameDriver"/>, so they describe behaviour and survive changes to the code behind it.
+    /// </summary>
+    public class GameplayFlowTests
+    {
+        readonly GameDriver game = new GameDriver();
+
+        [UnitySetUp]
+        public IEnumerator ResetState()
+        {
+            Time.timeScale = 1f;
+            PowerUpManager.doublePointsActive = false;
+            PowerUpManager.instaKillActive = false;
+            PowerUpManager.magicBoxSaleActive = false;
+            PowerUpManager.slowTimeActive = false;
+            yield return null;
+        }
+
+        [UnityTearDown]
+        public IEnumerator RestoreTimeScale()
+        {
+            Time.timeScale = 1f;
+            yield return null;
+        }
+
+        [UnityTest]
+        public IEnumerator WallWeapon_BuyingIt_AddsItAndCharges_ThenFullAmmoIsNotCharged()
+        {
+            yield return GameDriver.StartGame(game);
+
+            WeaponBuy wallWeapon = Object.FindAnyObjectByType<WeaponBuy>();
+            Assert.IsNotNull(wallWeapon, "The level has no weapon to buy on a wall");
+            Weapon weapon = wallWeapon.weapon;
+            Assume.That(game.Owns(weapon), Is.False, "The player must not start with the wall weapon");
+
+            game.SetMoney(weapon.weaponPrice + 50);
+            game.InteractWith(wallWeapon);
+            yield return null;
+
+            Assert.IsTrue(game.Owns(weapon), "Buying must add the weapon to the inventory");
+            Assert.AreEqual(weapon, game.EquippedWeapon, "The bought weapon must be taken out");
+            Assert.AreEqual(50, game.Money, "Buying must charge the weapon price");
+            Assert.AreEqual(weapon.magazineSize, game.MagazineAmmo, "A bought weapon comes with a full magazine");
+
+            game.SetMoney(weapon.ammoPrice + 50);
+            game.InteractWith(wallWeapon);
+            yield return null;
+            Assert.AreEqual(weapon.ammoPrice + 50, game.Money, "Ammo must not be charged when it is already full");
+        }
+
+        [UnityTest]
+        public IEnumerator WallWeapon_WithoutEnoughMoney_IsNotBought()
+        {
+            yield return GameDriver.StartGame(game);
+
+            WeaponBuy wallWeapon = Object.FindAnyObjectByType<WeaponBuy>();
+            game.SetMoney(wallWeapon.weapon.weaponPrice - 1);
+            game.InteractWith(wallWeapon);
+            yield return null;
+
+            Assert.IsFalse(game.Owns(wallWeapon.weapon));
+            Assert.AreEqual(wallWeapon.weapon.weaponPrice - 1, game.Money);
+        }
+
+        [UnityTest]
+        public IEnumerator PerkMachine_HolsterMaster_GivesAThirdSlot_AndIsBoughtOnce()
+        {
+            yield return GameDriver.StartGame(game);
+
+            PerkMachineLogic machine = Object.FindObjectsByType<PerkMachineLogic>(FindObjectsInactive.Exclude)
+                .FirstOrDefault(m => m.GetPerkInfo() != null && m.GetPerkInfo().perkType == PerkType.holsterMaster);
+            Assert.IsNotNull(machine, "The level has no Holster Master machine");
+            Perk perk = machine.GetPerkInfo();
+            int slotsBefore = game.Inventory.weapons.Length;
+
+            game.SetMoney(perk.price + 100);
+            game.InteractWith(machine);
+            yield return null;
+
+            Assert.Contains(perk, game.Perks.perkList, "Buying must give the perk");
+            Assert.AreEqual(100, game.Money, "Buying must charge the perk price");
+            Assert.AreEqual(slotsBefore + 1, game.Inventory.weapons.Length, "Holster Master adds a weapon slot");
+
+            game.SetMoney(perk.price + 100);
+            game.InteractWith(machine);
+            yield return null;
+            Assert.AreEqual(perk.price + 100, game.Money, "A perk the player has cannot be bought again");
+        }
+
+        [UnityTest]
+        public IEnumerator BlockedPath_BuyingIt_OpensItAndCharges()
+        {
+            yield return GameDriver.StartGame(game);
+
+            WallBuy wall = Object.FindObjectsByType<WallBuy>(FindObjectsInactive.Exclude).FirstOrDefault(w => w.GetWallPrice() > 0);
+            Assert.IsNotNull(wall, "The level has no path to open");
+            int price = wall.GetWallPrice();
+
+            game.SetMoney(price);
+            game.InteractWith(wall);
+            yield return null;
+
+            Assert.IsFalse(wall.gameObject.activeSelf, "The bought path must open");
+            Assert.AreEqual(0, game.Money);
+        }
+
+        [UnityTest]
+        public IEnumerator Firing_UsesAmmo_AndReloadingFillsTheMagazine()
+        {
+            yield return GameDriver.StartGame(game);
+
+            Weapon weapon = game.EquippedWeapon;
+            int reserveBefore = game.ReserveAmmo;
+            Assume.That(game.MagazineAmmo, Is.EqualTo(weapon.magazineSize));
+
+            game.HoldFire();
+            yield return GameDriver.WaitUntil(() => game.MagazineAmmo < weapon.magazineSize, 3f);
+            game.ReleaseFire();
+            int fired = weapon.magazineSize - game.MagazineAmmo;
+            Assert.Greater(fired, 0, "Holding fire must shoot");
+
+            yield return new WaitForSeconds(Mathf.Max(weapon.fireRate, 0.1f));
+            game.Reload();
+            yield return GameDriver.WaitUntil(() => game.MagazineAmmo == weapon.magazineSize, weapon.reloadTime + 5f);
+
+            Assert.AreEqual(weapon.magazineSize, game.MagazineAmmo, "Reloading must fill the magazine");
+            Assert.AreEqual(reserveBefore - fired, game.ReserveAmmo, "Reloading takes the bullets from the reserve");
+        }
+
+        [UnityTest]
+        public IEnumerator Pause_FreezesTheGame_AndResumes()
+        {
+            yield return GameDriver.StartGame(game);
+
+            game.Pause();
+            yield return null;
+            Assert.IsTrue(game.IsPaused);
+            Assert.AreEqual(0f, Time.timeScale, "Pausing must stop time");
+            Assert.IsTrue(GameDriver.ScreenIsShowing("Pause_Background"), "The pause menu must show");
+
+            int ammo = game.MagazineAmmo;
+            game.HoldFire();
+            yield return null;
+            yield return null;
+            game.ReleaseFire();
+            Assert.AreEqual(ammo, game.MagazineAmmo, "The player cannot shoot while paused");
+
+            game.Pause();
+            yield return null;
+            Assert.IsFalse(game.IsPaused);
+            Assert.AreEqual(1f, Time.timeScale, "Resuming must restore time");
+        }
+
+        [UnityTest]
+        public IEnumerator Death_ShowsTheEndScreen_AndStopsShooting()
+        {
+            yield return GameDriver.StartGame(game);
+
+            game.Kill();
+            yield return null;
+
+            Assert.IsTrue(game.Stats.IsDead());
+            Assert.IsTrue(GameDriver.ScreenIsShowing("End_Background"), "Dying must show the end screen");
+
+            int ammo = game.MagazineAmmo;
+            game.HoldFire();
+            yield return new WaitForSeconds(0.3f);
+            game.ReleaseFire();
+            Assert.AreEqual(ammo, game.MagazineAmmo, "A dead player cannot shoot");
+        }
+
+        [UnityTest]
+        public IEnumerator DoublePoints_PickingItUp_DoublesThePoints()
+        {
+            yield return GameDriver.StartGame(game);
+
+            yield return PickUp(PowerType.doublePoints);
+            Assert.IsTrue(PowerUpManager.doublePointsActive, "Touching the power-up must activate it");
+
+            game.SetMoney(0);
+            game.Score.AddScore(10);
+            Assert.AreEqual(20, game.Money, "Double Points doubles every award");
+        }
+
+        [UnityTest]
+        public IEnumerator Nuke_PickingItUp_KillsEveryZombie()
+        {
+            yield return GameDriver.StartGame(game);
+            yield return GameDriver.WaitUntil(() => game.Spawner.enemyList.Any(IsAliveZombie), 60f);
+            Assume.That(game.Spawner.enemyList.Any(IsAliveZombie), "No zombie spawned to nuke");
+
+            yield return PickUp(PowerType.nuke);
+            yield return null;
+
+            Assert.IsFalse(game.Spawner.enemyList.Any(IsAliveZombie), "The nuke must kill every living zombie");
+        }
+
+        [UnityTest]
+        [Ignore("Known bug, fixed by the run state refactor: power-ups are static flags that survive a restart")]
+        public IEnumerator Restart_StartsAMatchWithNoPowerUpActive()
+        {
+            yield return GameDriver.StartGame(game);
+            yield return PickUp(PowerType.doublePoints);
+            Assume.That(PowerUpManager.doublePointsActive);
+
+            game.UI.Restart();
+            yield return GameDriver.WaitUntil(() => Object.FindAnyObjectByType<PlayerStats>() != game.Stats, 10f);
+            yield return new WaitForSeconds(1f);
+
+            Assert.IsFalse(PowerUpManager.doublePointsActive, "A new match must not keep the last one's power-ups");
+        }
+
+        static bool IsAliveZombie(CharacterStats enemy) => enemy is ZombieStats zombie && zombie != null && !zombie.IsDead();
+
+        /// <summary>Drops a power-up of <paramref name="type"/> on the player, as a killed zombie would.</summary>
+        IEnumerator PickUp(PowerType type)
+        {
+#if UNITY_EDITOR
+            PowerUp powerUp = UnityEditor.AssetDatabase.FindAssets("t:PowerUp")
+                .Select(guid => UnityEditor.AssetDatabase.LoadAssetAtPath<PowerUp>(UnityEditor.AssetDatabase.GUIDToAssetPath(guid)))
+                .FirstOrDefault(p => p != null && p.powerType == type);
+            Assert.IsNotNull(powerUp, $"No {type} power-up asset");
+
+            GameObject drop = Object.Instantiate(powerUp.prefab, game.Stats.transform.position, Quaternion.identity);
+            drop.SetActive(true);
+            yield return GameDriver.WaitUntil(() => drop == null, 2f);
+            Assert.IsTrue(drop == null, $"The player did not pick up the {type} power-up");
+#else
+            Assert.Ignore("Power-up assets are only reachable in the Editor");
+            yield break;
+#endif
+        }
+    }
+}

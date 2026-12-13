@@ -77,8 +77,10 @@ public class WeaponShooting : MonoBehaviour
 
     #region - Logic -
 
-    void StartShooting()    =>  isShooting = true;
-    void StopShooting()     =>  isShooting = false;
+    // Player commands: the same as holding and releasing the fire key, and pressing the reload key
+    public void StartShooting()    =>  isShooting = true;
+    public void StopShooting()     =>  isShooting = false;
+    public void ReloadEquipped()   =>  Reload(equipmentManager.currentlyEquippedWeapon);
 
     void Shoot() // Checking if can shot
     {
@@ -497,7 +499,7 @@ public class WeaponShooting : MonoBehaviour
 
         playerInput.Weapon.Fire1Pressed.performed += e => StartShooting();     // Shoot
         playerInput.Weapon.Fire1Pressed.canceled += e => StopShooting();     // Shoot
-        playerInput.Weapon.Reload.performed += e => Reload(equipmentManager.currentlyEquippedWeapon);   // Reload Weapon
+        playerInput.Weapon.Reload.performed += e => ReloadEquipped();   // Reload Weapon
         canShoot = true;
         canReload = true;
         shootingAvoidLayers = ~shootingAvoidLayers; // Layermask (to avoid "Player" layermask)
