@@ -45,3 +45,6 @@ Thumbs.db
 
 __pycache__/
 *.pyc
+# .NET build output of the Core tests
+ci/CoreTests/bin/
+ci/CoreTests/obj/
