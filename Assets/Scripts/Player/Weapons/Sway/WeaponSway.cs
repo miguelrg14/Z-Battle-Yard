@@ -46,6 +46,8 @@ public class WeaponSway : MonoBehaviour
     [SerializeField] float mouseIntensitySway = 0.4f;
     [Tooltip("Rate per second at which the sway rotation follows the mouse.")]
     [SerializeField] float mouseSmoothSway = 4;
+    [Tooltip("Maximum sway rotation per axis, in degrees, however fast the mouse moves.")]
+    [SerializeField, Min(0f)] float mouseMaxSwayAngle = 5f;
     [SerializeField] bool invertMouseSwayX = false;
     [SerializeField] bool invertMouseSwayY = false;
 
@@ -105,18 +107,27 @@ public class WeaponSway : MonoBehaviour
 
     [Header("Shooting Knockback    ▄︻═デ┻┳── - - - - -")]
     [Tooltip("Offset added on every shot, in metres (local space). Z negative pushes the weapon towards the camera.")]
-    [SerializeField] Vector3 knockbackKick = new Vector3(0f, 0.01f, -0.05f);
+    [SerializeField] Vector3 knockbackKick = new Vector3(0f, 0.01f, -0.15f);
     [Tooltip("Upward muzzle rotation added on every shot, in degrees.")]
     [SerializeField] float knockbackPitch = 4f;
     [Tooltip("Random sideways rotation added on every shot, in degrees (+/-).")]
     [SerializeField] float knockbackRandomYaw = 1f;
-    [Tooltip("Limits so that automatic fire does not pile the kicks up forever.")]
-    [SerializeField] float maxKnockbackDistance = 0.12f;
-    [SerializeField] float maxKnockbackPitch = 12f;
+    [Tooltip("Limits so that automatic fire does not pile the kicks up forever. A single kick longer than the distance limit is cut to it.")]
+    [SerializeField, Min(0f)] float maxKnockbackDistance = 0.15f;
+    [SerializeField, Min(0f)] float maxKnockbackPitch = 12f;
+    [SerializeField, Min(0f)] float maxKnockbackYaw = 3f;
     [Tooltip("Rate per second at which the weapon reaches the kick (higher = snappier).")]
     [SerializeField] float knockbackSnappiness = 25f;
     [Tooltip("Rate per second at which the kick fades back to rest.")]
     [SerializeField] float knockbackReturnSpeed = 10f;
+
+    [Header("Safety Clamps")]
+    [Tooltip("Largest look input used by the sway effects (mouse scaled to 60 fps + stick). Stops flicks and frame spikes from throwing the weapon.")]
+    [SerializeField, Min(0f)] float maxLookInput = 25f;
+    [Tooltip("Largest distance the weapon can move away from its rest position with every effect added up, in metres.")]
+    [SerializeField, Min(0f)] float maxTotalOffset = 0.25f;
+    [Tooltip("Largest angle the weapon can turn away from its rest rotation with every effect added up, in degrees.")]
+    [SerializeField, Min(0f)] float maxTotalAngle = 20f;
 
     const float TwoPi = Mathf.PI * 2f;
 
@@ -186,9 +197,14 @@ public class WeaponSway : MonoBehaviour
         if (enableAutomaticBreath) UpdateBreath(dt);
         UpdateKnockback(dt);
 
+        // Every effect is clamped on its own; these last clamps keep the sum safe whatever the inspector values are
         Vector3 walkOffset = enableWASDWalk ? WalkOffset() * walkWeight : Vector3.zero;
-        transform.localPosition = initialPosition + mouseOffset + wasdOffset + walkOffset + knockbackOffset;
-        transform.localRotation = Quaternion.Euler(wasdLeanEuler + knockbackEuler) * tiltRotation * originRotation * swayRotation;
+        Vector3 totalOffset = Vector3.ClampMagnitude(mouseOffset + wasdOffset + walkOffset + knockbackOffset, maxTotalOffset);
+        transform.localPosition = initialPosition + totalOffset;
+
+        Quaternion swing = Quaternion.Euler(wasdLeanEuler + knockbackEuler) * tiltRotation * originRotation * swayRotation * Quaternion.Inverse(originRotation);
+        swing = Quaternion.RotateTowards(Quaternion.identity, swing, maxTotalAngle);
+        transform.localRotation = swing * originRotation;
 
         if (weaponParent != null)
             weaponParent.localPosition = weaponParentOrigin + breathOffset;
@@ -199,7 +215,7 @@ public class WeaponSway : MonoBehaviour
         Vector2 mouseDelta = playerInput.OnFoot.Look.ReadValue<Vector2>();
         Vector2 mouse = new Vector2(Smoothing.PerFrameToReference(mouseDelta.x, dt), Smoothing.PerFrameToReference(mouseDelta.y, dt));
         Vector2 pad = playerInput.OnFootGamePad.Look.ReadValue<Vector2>(); // A stick is already a rate, not a per-frame delta
-        lookInput = mouse + pad;
+        lookInput = Vector2.ClampMagnitude(mouse + pad, maxLookInput);
 
         moveInput = movementController != null ? movementController.inputWASD : Vector2.zero;
     }
@@ -216,8 +232,10 @@ public class WeaponSway : MonoBehaviour
 
     void UpdateMouseSway(float dt)
     {
-        Quaternion yaw = Quaternion.AngleAxis(mouseIntensitySway * (invertMouseSwayX ? -lookInput.x : lookInput.x), Vector3.up);
-        Quaternion pitch = Quaternion.AngleAxis(-mouseIntensitySway * (invertMouseSwayY ? -lookInput.y : lookInput.y), Vector3.right);
+        float yawAngle = Mathf.Clamp(mouseIntensitySway * (invertMouseSwayX ? -lookInput.x : lookInput.x), -mouseMaxSwayAngle, mouseMaxSwayAngle);
+        float pitchAngle = Mathf.Clamp(-mouseIntensitySway * (invertMouseSwayY ? -lookInput.y : lookInput.y), -mouseMaxSwayAngle, mouseMaxSwayAngle);
+        Quaternion yaw = Quaternion.AngleAxis(yawAngle, Vector3.up);
+        Quaternion pitch = Quaternion.AngleAxis(pitchAngle, Vector3.right);
 
         swayRotation = Quaternion.Slerp(swayRotation, yaw * pitch, Smoothing.DampFactor(mouseSmoothSway, dt));
     }
@@ -313,7 +331,7 @@ public class WeaponSway : MonoBehaviour
 
         knockbackTargetOffset = Vector3.ClampMagnitude(knockbackTargetOffset + knockbackKick, maxKnockbackDistance);
         knockbackTargetEuler.x = Mathf.Max(knockbackTargetEuler.x - knockbackPitch, -maxKnockbackPitch); // Negative X = muzzle up
-        knockbackTargetEuler.y += UnityEngine.Random.Range(-knockbackRandomYaw, knockbackRandomYaw);
+        knockbackTargetEuler.y = Mathf.Clamp(knockbackTargetEuler.y + UnityEngine.Random.Range(-knockbackRandomYaw, knockbackRandomYaw), -maxKnockbackYaw, maxKnockbackYaw);
     }
 
     void UpdateKnockback(float dt)
