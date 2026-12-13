@@ -24,6 +24,10 @@ public class WeaponShooting : MonoBehaviour
 
     [SerializeField] LayerMask shootingAvoidLayers; // Layermask to avoid hitting player when shooting
 
+    [Tooltip("When the precise shot misses every zombie, a thin sphere cast of this radius (m) along the same line still counts a zombie it grazes before the shot hits anything else. 0 turns it off.")]
+    [SerializeField] [Range(0f, 0.1f)] float hitForgivenessRadius = 0.04f;
+    int zombieHitboxLayers;
+
     float lastShotTime = 0;
 
     public bool canShoot = true;
@@ -120,7 +124,14 @@ public class WeaponShooting : MonoBehaviour
         // Auto sync transforms is off: without this the bone hitboxes are where the last physics step left them
         // (up to a fixed step behind the animation the player is aiming at), not where the zombie is drawn
         Physics.SyncTransforms();
-        if (Physics.Raycast(ray, out hit, currentWeapon.range, shootingAvoidLayers))
+        bool hitSomething = Physics.Raycast(ray, out hit, currentWeapon.range, shootingAvoidLayers);
+        if (TryForgivingHit(ray, hitSomething ? hit.distance : currentWeapon.range, hitSomething ? hit : default, out RaycastHit forgivenHit))
+        {
+            hit = forgivenHit;
+            hitSomething = true;
+        }
+
+        if (hitSomething)
         {
             ShowVisualFeedback(hit);
             DealDamage(hit, currentWeapon);
@@ -128,6 +139,19 @@ public class WeaponShooting : MonoBehaviour
             statsManager.UpdateTabbingStats();
         }
         if (inventory.GetItem(equipmentManager.currentlyEquippedWeapon).weaponType != WeaponType.Melee)     Instantiate(currentWeapon.muzzleFlashParticles, equipmentManager.currentWeaponMuzzleFlash);
+    }
+
+    // The precise ray decides when it touches a zombie. When it does not, a thin sphere cast against zombie hitboxes only
+    // (living ones: corpses are on DeadBody) gives a near miss to the zombie, as long as it is in front of what the ray hit.
+    bool TryForgivingHit(Ray ray, float maxDistance, RaycastHit preciseHit, out RaycastHit forgivenHit)
+    {
+        forgivenHit = default;
+        if (hitForgivenessRadius <= 0f)
+            return false;
+        if (preciseHit.collider != null && ((1 << preciseHit.collider.gameObject.layer) & zombieHitboxLayers) != 0)
+            return false;   // Already a clean hit on a zombie
+
+        return Physics.SphereCast(ray, hitForgivenessRadius, out forgivenHit, maxDistance, zombieHitboxLayers, QueryTriggerInteraction.Ignore);
     }
 
     void ShowVisualFeedback(RaycastHit hit)
@@ -519,6 +543,7 @@ public class WeaponShooting : MonoBehaviour
         canReload = true;
         shootingAvoidLayers = ~shootingAvoidLayers; // Layermask (to avoid "Player" layermask)
         shootingAvoidLayers &= ~LayerMask.GetMask(ZombieStats.DeadBodyLayerName);   // Bullets go through corpses to the zombie behind
+        zombieHitboxLayers = LayerMask.GetMask("EnemyBody", "EnemyHead");
         canPlay_EmptyMagSound = true;
     }
     void OnDisable()
