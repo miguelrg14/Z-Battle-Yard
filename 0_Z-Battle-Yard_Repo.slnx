@@ -1,0 +1,8 @@
+﻿<Solution>
+  <Project Path="Assembly-CSharp-Editor.csproj" />
+  <Project Path="ZBattleYard.Gameplay.csproj" />
+  <Project Path="ZBattleYard.Tests.EditMode.csproj" />
+  <Project Path="ZBattleYard.Tests.PlayMode.csproj" />
+  <Project Path="Assembly-CSharp.csproj" />
+  <Project Path="ZBattleYard.Core.csproj" />
+</Solution>
