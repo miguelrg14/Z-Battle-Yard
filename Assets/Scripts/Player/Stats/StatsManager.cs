@@ -26,21 +26,28 @@ public class StatsManager : MonoBehaviour
     [SerializeField] TextMeshProUGUI tabHeadshotsText;
 
     RunState run;   // Kills, headshots and points of this match
+    bool tabShown;  // The tab texts are only kept up to date while they can be seen
 
     void Awake() => GetReferences();
     void Start() => InitializeVariables();
 
     public void UpdateEndgameStats()
     {
-        endRoundsSurvivedText.text = enemySpawner.GetRoundNumb_UI().ToString();
+        endRoundsSurvivedText.text = enemySpawner.Round.ToString();
         endPointsText.text = run.TotalPoints.ToString();
         endKillsText.text = run.Kills.ToString();
         endHeadshotsText.text = run.Headshots.ToString();
     }
 
+    void RefreshTabIfShown()
+    {
+        if (tabShown)
+            UpdateTabbingStats();
+    }
+
     public void UpdateTabbingStats()
     {
-        tabRoundsSurvivedText.text = enemySpawner.GetRoundNumb_UI().ToString();
+        tabRoundsSurvivedText.text = enemySpawner.Round.ToString();
         tabPointsText.text = run.TotalPoints.ToString();
         tabKillsText.text = run.Kills.ToString();
         tabHeadshotsText.text = run.Headshots.ToString();
@@ -48,13 +55,14 @@ public class StatsManager : MonoBehaviour
 
     void ActivateStatsUI()  // See stats ingame when tabbing
     {
+        tabShown = true;
         UpdateTabbingStats();
         hudCanvasGroup.alpha = 0;
         tabCanvasGroup.alpha = 1;
     }
     void DeactivateStatsUI()  // See stats ingame when tabbing
     {
-        UpdateTabbingStats();
+        tabShown = false;
         hudCanvasGroup.alpha = 1;
         tabCanvasGroup.alpha = 0;
     }    
@@ -67,7 +75,8 @@ public class StatsManager : MonoBehaviour
 
         enemySpawner = SceneLookup.Find<EnemySpawner>(this);
         run = GameSession.FindRun(this);
-        run.StatsChanged += UpdateTabbingStats;
+        run.StatsChanged += RefreshTabIfShown;
+        enemySpawner.RoundChanged += _ => RefreshTabIfShown();
     }
 
     void InitializeVariables()
@@ -75,5 +84,5 @@ public class StatsManager : MonoBehaviour
         tabCanvasGroup.alpha = 0;
     }
 
-    void OnDestroy() => run.StatsChanged -= UpdateTabbingStats;
+    void OnDestroy() => run.StatsChanged -= RefreshTabIfShown;
 }

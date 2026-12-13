@@ -1,6 +1,5 @@
 using System.Collections;
 using System.Collections.Generic;
-using TMPro;
 using UnityEngine;
 using ZBattleYard.Core;
 
@@ -14,9 +13,13 @@ public class GrenadeLogic : MonoBehaviour
     [SerializeField] float throwForce = 20f;
     [SerializeField] float grenadeReloadTimer = 2f;
     [SerializeField] int maxGrenadesInInventory = 4;
-    [SerializeField] TextMeshProUGUI grenadesInInventoryText;
 
     int grenadesInInventory = 2;
+
+    /// <summary>Grenades the player carries.</summary>
+    public int Grenades => grenadesInInventory;
+    /// <summary>Raised with the new count whenever it changes.</summary>
+    public event System.Action<int> GrenadesChanged;
     bool isThrowingGrenade = false;
 
     GameObject grenadeInHand;
@@ -25,13 +28,16 @@ public class GrenadeLogic : MonoBehaviour
 
     public void AddNewRoundGrenades(int amount)
     {
-        grenadesInInventory = WaveRules.RefillGrenades(grenadesInInventory, amount, maxGrenadesInInventory);
-        grenadesInInventoryText.text = grenadesInInventory.ToString();
+        SetGrenades(WaveRules.RefillGrenades(grenadesInInventory, amount, maxGrenadesInInventory));
     }
     public void RemoveGrenades(int amount)
     {
-        grenadesInInventory -= amount;
-        grenadesInInventoryText.text = grenadesInInventory.ToString();
+        SetGrenades(grenadesInInventory - amount);
+    }
+    void SetGrenades(int count)
+    {
+        grenadesInInventory = count;
+        GrenadesChanged?.Invoke(count);
     }
     public void SpawnGrenade()
     {
@@ -70,7 +76,5 @@ public class GrenadeLogic : MonoBehaviour
         playerInput = GameInput.For(this); // Initialize Player input to use new input system
         playerInput.Weapon.Grenade.started += e => SpawnGrenade(); // Grenade
         playerInput.Weapon.Grenade.canceled += e => GrenadeThrowLogic(); // Grenade
-
-        grenadesInInventoryText.text = grenadesInInventory.ToString();
     }
 }

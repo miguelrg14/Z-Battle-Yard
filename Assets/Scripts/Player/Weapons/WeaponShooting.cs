@@ -20,7 +20,6 @@ public class WeaponShooting : MonoBehaviour
     PlayerStats stats;
     UIManager uiManager;
     RunState run;   // Perks and power-ups of this match
-    StatsManager statsManager;
     Melee melee;
 
     [SerializeField] LayerMask shootingAvoidLayers; // Layermask to avoid hitting player when shooting
@@ -130,7 +129,6 @@ public class WeaponShooting : MonoBehaviour
             ShowVisualFeedback(hit);
             DealDamage(hit, currentWeapon);
             ApplyRigidbodyForces(hit);
-            statsManager.UpdateTabbingStats();
         }
         if (currentWeapon.weaponType != WeaponType.Melee)
         {
@@ -316,7 +314,6 @@ public class WeaponShooting : MonoBehaviour
         stats = GetComponent<PlayerStats>();
         uiManager = GetComponentInChildren<UIManager>();
         run = GameSession.FindRun(this);
-        statsManager = SceneLookup.Find<StatsManager>(this);
         gunSfx = SceneLookup.Find<GunSFXManager>(this);
         melee = GetComponentInChildren<Melee>();
     }

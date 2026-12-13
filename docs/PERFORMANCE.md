@@ -45,7 +45,24 @@ Same scenario, same machine. Frame times in the batchmode Editor vary by about Â
 | Baseline | 4.8 to 5.1 ms | ~20 ms | 184 KB | |
 | Phase 1: RunState | 3.2 ms | 6.4 ms | 184 KB | No more statics; allocations unchanged |
 | Phase 2: weapons | 4.1 ms | 11.0 ms | 184 KB | Effects pooled; see below |
+| Phase 3: interaction | 2.5 ms | 3.3 ms | 0.5 KB | The per-frame prompt work is gone; see below |
+| Phase 4: composition | 2.5 ms | 3.5 ms | 0.5 KB | One input per scene, pooled world sounds |
+| Phase 5: UI | 2.5 ms | 3.4 ms | 0.5 KB | Nested canvases; not visible in batchmode |
 
 Phase 2 pools muzzle flashes, bullet impacts, blood and grenade explosions (`EffectPool`). Before it, each shot instantiated an impact and a muzzle flash, and the flash was never destroyed: a full magazine left one object per bullet under the weapon until the player changed weapons. Now a magazine reuses a handful of copies.
 
-The GC figure did not move, because shots are a small share of it. Every frame allocates about 960 times, firing or not, so the source is per-frame code. That is the target of the UI phase, where most per-frame text and string work is.
+The GC figure did not move in phase 2, because shots are a small share of it: every frame allocated about 960 times, firing or not.
+
+### Where the 184 KB per frame came from
+
+Phase 3 took it from 184 KB to 0.5 KB per frame, and the allocations from about 960 to 10. To be sure of the cause, the scenario was run again on the phase 2 and phase 3 branches: 184 KB on the first, 0.5 KB on the second.
+
+The old `PlayerPickup` raycast every frame for something to interact with. Then it rewrote the three prompt texts, even when nothing changed. The key text alone was built every frame from `GetBindingDisplayString` and string concatenation. Each change also made TextMeshPro lay out the text again. `PlayerInteractor` and `InteractionPromptUI` only touch the texts when the prompt changes.
+
+Of the 0.5 KB left, 0.3 KB comes from the Editor and the test runner: an empty scene allocates that much. `AllocationHunt` (in the PlayMode tests, `[Explicit]` too) finds what allocates every frame. It turns off one component type at a time and measures again. No game script stands out any more.
+
+### Canvases
+
+The whole UI was one canvas: HUD, tab stats, pause and options menus, end screen and loading screen. Any change rebuilt the geometry of all of it. That includes the ammo text on every shot, the stamina bar on every sprinting frame and the countdown every second. Phase 5 gives the HUD, the stamina bar, the tab stats, the pause menu, the end screen and the loading screen a canvas each. A change now rebuilds only its own canvas. Only the menus have a `GraphicRaycaster`.
+
+The batchmode run does not render, so the gain does not show in the table. The Profiler on a build shows it, under `Canvas.BuildBatch` and `Canvas.SendWillRenderCanvases`.

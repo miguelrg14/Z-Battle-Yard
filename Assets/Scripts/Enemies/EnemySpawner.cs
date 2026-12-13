@@ -1,16 +1,13 @@
 using System;
 using System.Collections;
 using System.Collections.Generic;
-using TMPro;
 using UnityEngine;
 using ZBattleYard.Core;
 using UnityEngine.Pool;
-using UnityEngine.UI;
 
 public class EnemySpawner : MonoBehaviour
 {
     [SerializeField] SFXManager sfxManager;
-    StatsManager statsManager;
     GrenadeLogic grenadeLogic;
 
     [SerializeField] AudioClip gameStart;
@@ -37,14 +34,6 @@ public class EnemySpawner : MonoBehaviour
     [SerializeField] public List<CharacterStats> enemyList; // Stores enemies in round
     [SerializeField] List<Wave> waves;
 
-    /// Canvas
-    [Header("Canvas")]
-    [Header("Round")]
-    [SerializeField] TextMeshProUGUI waveText;
-    [Header("CountDown")]
-    [SerializeField] CanvasGroup countDownCanvas;
-    [SerializeField] TextMeshProUGUI countdownTimerText;
-
     [Header("Pooling")]
     [Tooltip("Zombies created when the level loads, so the first waves do not instantiate anything.")]
     [SerializeField] int prewarmZombies = 10;
@@ -57,6 +46,14 @@ public class EnemySpawner : MonoBehaviour
     /// <summary>Index of the wave being played, from 0. Zombies scale their health and speed with it.</summary>
     public int CurrentWave => currentWave;
     int roundCount = 0; // Current wave based in HUD round.text
+    int countdownShown = -1;    // Whole seconds last announced, so listeners hear only when the number changes
+
+    /// <summary>The round being played, from 1, as the HUD shows it.</summary>
+    public int Round => roundCount + 1;
+    /// <summary>Raised with <see cref="Round"/> when a match starts and when a wave is completed.</summary>
+    public event Action<int> RoundChanged;
+    /// <summary>Raised with the whole seconds left before the next wave when that number changes; 0 when the wave starts.</summary>
+    public event Action<int> CountdownChanged;
 
     int playersPlaying = 1;
     float spawnDelayTimer;
@@ -103,7 +100,7 @@ public class EnemySpawner : MonoBehaviour
     {
         if(startGame)
         {
-            ShowNewRoundCanvas();
+            AdvanceCountdown();
             if (state == SpawnState.WAITING) // Check if all enemies are dead
             {
                 if (!EnemiesAreDead())  return;
@@ -115,25 +112,19 @@ public class EnemySpawner : MonoBehaviour
                 SpawnWave(waves[currentWave]);
                 spawnDelayTimer -= Time.deltaTime;
             }
-            else
-            {
-                // The countdown itself is advanced in ShowNewRoundCanvas (it used to be decreased twice per frame)
-                countdownTimerText.text = Mathf.CeilToInt(waveCountdown).ToString();
-            }
         }
     }
 
-    void ShowNewRoundCanvas()
+    void AdvanceCountdown()     // Counts down between waves (it used to be decreased twice per frame)
     {
-        if (waveCountdown > 0)          // Show countdown in the end of round!
+        if (waveCountdown > 0)
+            waveCountdown = Mathf.Max(0f, waveCountdown - Time.deltaTime);
+
+        int seconds = Mathf.CeilToInt(waveCountdown);
+        if (seconds != countdownShown)
         {
-            waveCountdown -= Time.deltaTime;
-            countDownCanvas.alpha = 1; // Show Canvas
-        }
-        if (waveCountdown <= 0)
-        {
-            waveCountdown = 0;
-            countDownCanvas.alpha = 0; // Hide Canvas
+            countdownShown = seconds;
+            CountdownChanged?.Invoke(seconds);
         }
     }
 
@@ -194,19 +185,16 @@ public class EnemySpawner : MonoBehaviour
     {
         enemyList.Clear();
         roundCount++;
-        waveText.text = (roundCount + 1).ToString();
+        RoundChanged?.Invoke(Round);
         state = SpawnState.COUNTING;
         waveCountdown = timeBetweenWaves;
 
         currentWave = WaveRules.NextWaveIndex(currentWave, waves.Count);
 
-        statsManager.UpdateTabbingStats();
         grenadeLogic.AddNewRoundGrenades(newGrenadesAmountPerRound);
         SmokeTestMode.Log($"Wave {roundCount} completed");
         sfxManager.PlaySound(waveComplete);
     }
-
-    public int GetRoundNumb_UI()   =>  (roundCount + 1);
 
     #region Zombie pool
 
@@ -259,7 +247,6 @@ public class EnemySpawner : MonoBehaviour
 
     void GetReferences()
     {
-        statsManager = SceneLookup.Find<StatsManager>(this);
         grenadeLogic = SceneLookup.Find<GrenadeLogic>(this);
     }
     void InitializeVariables()
@@ -267,7 +254,7 @@ public class EnemySpawner : MonoBehaviour
         enemyList.Clear();
         waveCountdown = timeBetweenWaves;
         currentWave = 0;
-        waveText.text = (roundCount + 1).ToString();
+        RoundChanged?.Invoke(Round);
     }
     void InitializeRoundsInfo()
     {

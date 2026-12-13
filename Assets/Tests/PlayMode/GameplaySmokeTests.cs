@@ -198,8 +198,8 @@ namespace ZBattleYard.Tests.PlayMode
             // The second wave must reuse pooled zombies: no new instance, and they come back alive with full health
             int zombiesCreated = CountZombieInstances();
             ZombieStats reused = null;
-            yield return WaitUntilOrTimeout(() => (reused = FirstAliveZombie(spawner)) != null && spawner.GetRoundNumb_UI() >= 2,
-                                            () => { if (spawner.GetRoundNumb_UI() < 2) KillAll(spawner); });
+            yield return WaitUntilOrTimeout(() => (reused = FirstAliveZombie(spawner)) != null && spawner.Round >= 2,
+                                            () => { if (spawner.Round < 2) KillAll(spawner); });
             Time.timeScale = 1f;
 
             Assert.IsNotNull(reused, "The second wave did not spawn within " + WaveTimeout + " seconds");

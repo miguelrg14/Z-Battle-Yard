@@ -30,6 +30,66 @@ namespace ZBattleYard.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator Hud_CountsDownToTheWave_ThenShowsTheNextRound()
+        {
+            yield return GameDriver.StartGame(game);
+            CanvasGroup countdown = Hud("Round/CountDown").GetComponent<CanvasGroup>();
+
+            Assert.AreEqual("1", HudText("Round/Round/Round_TEXT"), "A match starts in round 1");
+            Assert.AreEqual(1f, countdown.alpha, "The countdown is shown before the first wave");
+            Assert.IsTrue(int.TryParse(HudText("Round/CountDown/Timer_TEXT"), out int seconds) && seconds > 0,
+                "The countdown shows the seconds left");
+
+            yield return GameDriver.WaitUntil(() => game.Spawner.enemyList.Count > 0, 60f);
+            Assert.AreEqual(0f, countdown.alpha, "The countdown hides when the wave starts");
+
+            yield return GameDriver.WaitUntil(() => game.Spawner.Round == 2, 120f, () =>
+            {
+                foreach (CharacterStats enemy in game.Spawner.enemyList.ToArray())
+                    if (enemy != null && !enemy.IsDead())
+                        enemy.InstantKill();
+            });
+            yield return null;
+            Assert.AreEqual("2", HudText("Round/Round/Round_TEXT"), "Completing a wave shows the next round");
+            Assert.AreEqual(1f, countdown.alpha, "The countdown is shown again between waves");
+        }
+
+        [UnityTest]
+        public IEnumerator Hud_ThrowingAGrenade_LowersTheGrenadeCount()
+        {
+            yield return GameDriver.StartGame(game);
+            GrenadeLogic grenades = Object.FindAnyObjectByType<GrenadeLogic>();
+            int before = grenades.Grenades;
+            Assume.That(before, Is.GreaterThan(0), "The player starts with grenades");
+            Assert.AreEqual(before.ToString(), HudText("GunInventoryInfo/Grenades/Current"));
+
+            grenades.SpawnGrenade();
+            yield return null;
+
+            Assert.AreEqual((before - 1).ToString(), HudText("GunInventoryInfo/Grenades/Current"), "The HUD shows one grenade less");
+        }
+
+        [UnityTest]
+        public IEnumerator Hud_IsItsOwnCanvas_AndNothingOnItTakesClicks()
+        {
+            yield return GameDriver.StartGame(game);
+            GameObject hud = Hud("");
+
+            Assert.IsNotNull(hud.GetComponent<Canvas>(), "The HUD changes every shot: on its own canvas it does not rebuild the menus");
+            string[] clickable = hud.GetComponentsInChildren<UnityEngine.UI.Graphic>(true).Where(g => g.raycastTarget).Select(g => g.name).ToArray();
+            Assert.IsEmpty(clickable, "Nothing on the HUD can be clicked, so nothing on it should be a raycast target");
+        }
+
+        static GameObject Hud(string path)
+        {
+            GameObject found = GameObject.Find("/------ Canvas/HUD" + (path.Length > 0 ? "/" + path : ""));
+            Assert.IsNotNull(found, $"The HUD has no {path}");
+            return found;
+        }
+
+        static string HudText(string path) => Hud(path).GetComponent<TMPro.TMP_Text>().text;
+
+        [UnityTest]
         public IEnumerator WallWeapon_BuyingIt_AddsItAndCharges_ThenFullAmmoIsNotCharged()
         {
             yield return GameDriver.StartGame(game);
