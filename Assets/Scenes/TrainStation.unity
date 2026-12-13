@@ -82123,15 +82123,15 @@ MonoBehaviour:
   WASDSmoothingRotation: 0.2
   invertWASDRotationX: 1
   invertWASDRotationY: 0
-  WASDIntensityPosX: 0.15
-  WASDIntensityPosZ: 0.15
-  WASDMaxIntensityPosX: 0.2
-  WASDMaxIntensityPosZ: 0.2
+  WASDIntensityPosX: 0.09
+  WASDIntensityPosZ: 0.09
+  WASDMaxIntensityPosX: 0.12
+  WASDMaxIntensityPosZ: 0.12
   WASDSmoothIntensityPos: 3
   invertWASDPositionX: 0
   invertWASDPositionZ: 1
-  mouseIntensityPosition: 0.05
-  mouseMaxIntensityPosition: 0.1
+  mouseIntensityPosition: 0.02
+  mouseMaxIntensityPosition: 0.04
   mouseIntensitySmoothPosition: 2
   invertMousePositionX: 0
   invertMousePositionY: 0

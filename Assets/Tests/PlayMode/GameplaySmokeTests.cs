@@ -62,6 +62,33 @@ namespace ZBattleYard.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator TrainStation_CameraEffects_GoThroughOneRig()
+        {
+            yield return LoadScene(GameScene);
+            yield return new WaitForSeconds(0.5f);
+
+            Camera camera = Camera.main;
+            Assert.IsNotNull(camera, "Main camera not found");
+            CameraRig rig = camera.GetComponent<CameraRig>();
+            Assert.IsNotNull(rig, "The camera effects must create a CameraRig on the main camera");
+            Assert.AreEqual(1, Object.FindObjectsByType<CameraRig>(FindObjectsInactive.Include).Length, "There must be a single camera rig");
+
+            // Recoil and shake used to rotate and move their own transforms; now only the camera moves
+            var recoil = Object.FindAnyObjectByType<CameraRecoil>();
+            var shake = Object.FindAnyObjectByType<ShakeTransform>();
+            Assert.IsNotNull(recoil, "CameraRecoil not found");
+            Assert.IsNotNull(shake, "ShakeTransform not found");
+            Quaternion recoilRotation = recoil.transform.localRotation;
+            Quaternion cameraRotation = camera.transform.localRotation;
+
+            recoil.RecoilFire();
+            yield return new WaitForSeconds(0.1f);
+
+            Assert.AreEqual(recoilRotation, recoil.transform.localRotation, "Effects must not write their own transform");
+            Assert.AreNotEqual(cameraRotation, camera.transform.localRotation, "The recoil must reach the camera through the rig");
+        }
+
+        [UnityTest]
         public IEnumerator TrainStation_FirstWaveSpawns_AndKillsAwardPoints()
         {
             yield return LoadScene(GameScene);

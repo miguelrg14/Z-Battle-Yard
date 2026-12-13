@@ -4,8 +4,10 @@ using UnityEngine;
 
 // From https://www.youtube.com/watch?v=qFDCz_QW7WY
 
-public class ShakeTransform : MonoBehaviour
+public class ShakeTransform : CameraEffect
 {
+    public override int Order => 40;
+
     [System.Serializable]
     public class ShakeEvent
     {
@@ -36,9 +38,8 @@ public class ShakeTransform : MonoBehaviour
             noiseOffset.z = Random.Range(0.0f, rand);
         }
 
-        public void Update()
+        public void Update(float deltaTime)
         {
-            float deltaTime = Time.deltaTime;
 
             timeRemaining -= deltaTime;
 
@@ -78,14 +79,14 @@ public class ShakeTransform : MonoBehaviour
         AddShakeEvent(data);
     }
 
-    void LateUpdate()
+    public override CameraOffset Evaluate(float deltaTime)
     {
         Vector3 positionOffset = Vector3.zero;
         Vector3 rotationOffset = Vector3.zero;
 
         for (int i = shakeEvents.Count - 1; i != -1; i--)
         {
-            ShakeEvent se = shakeEvents[i]; se.Update();
+            ShakeEvent se = shakeEvents[i]; se.Update(deltaTime);
             
             if (se.target == ShakeTransformEventData.Target.Position)
                 positionOffset += se.noise;
@@ -96,8 +97,6 @@ public class ShakeTransform : MonoBehaviour
             if (!se.IsAlive())
                 shakeEvents.RemoveAt(i);
         }
-
-        transform.localPosition = positionOffset;
-        transform.localEulerAngles = rotationOffset;
+        return new CameraOffset(positionOffset, rotationOffset);
     }
 }

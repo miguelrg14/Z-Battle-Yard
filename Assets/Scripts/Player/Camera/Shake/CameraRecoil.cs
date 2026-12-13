@@ -1,7 +1,8 @@
 using UnityEngine;
 using ZBattleYard.Core;
 
-public class CameraRecoil : MonoBehaviour
+/// <summary>Kicks the camera up and sideways on every shot, then brings it back.</summary>
+public class CameraRecoil : CameraEffect
 {
     [Header("Hipfire recoil")]
     [SerializeField] float recoilX = -2;
@@ -21,14 +22,15 @@ public class CameraRecoil : MonoBehaviour
     Vector3 currentRotation;
     Vector3 targetRotation;
 
-    void Update()
+    public override int Order => 30;
+
+    public override CameraOffset Evaluate(float dt)
     {
         // Frame-rate independent: the old code used fixedDeltaTime inside Update, so the recoil snapped faster at high frame rates
-        float dt = Time.deltaTime;
         targetRotation = Vector3.Lerp(targetRotation, Vector3.zero, Smoothing.DampFactor(returnSpeed, dt));
         currentRotation = Vector3.Slerp(currentRotation, targetRotation, Smoothing.DampFactor(Smoothing.LegacyFixedStepRate(snappiness), dt)); // "Slerp()" works better with rotations, that's why I use it instead of "Lerp()"
 
-        transform.localRotation = Quaternion.Euler(currentRotation); // Start Rotation
+        return new CameraOffset(Vector3.zero, currentRotation);
     }
 
     public void RecoilFire() // Recoil calculations with randomness
