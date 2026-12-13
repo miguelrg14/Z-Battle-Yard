@@ -2,8 +2,10 @@ using System;
 using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
+using ZBattleYard.Core;
 
-public class WallBuy : MonoBehaviour
+/// <summary>A door or a blocked path the player buys to open. Opening it activates its spawners and opens connected walls.</summary>
+public class WallBuy : MonoBehaviour, IInteractable
 {
     [SerializeField] new string name = "Wall";
     [SerializeField] int price;
@@ -16,6 +18,20 @@ public class WallBuy : MonoBehaviour
 
     public string GetWallName() => name;
     public int GetWallPrice() => price;
+
+    public bool TryGetPrompt(PlayerInteractor player, out InteractionPrompt prompt)
+    {
+        prompt = InteractionPrompt.WithPrice(name, price);
+        return true;
+    }
+
+    public void Interact(PlayerInteractor player)
+    {
+        if (!player.Score.Spend(price))
+            return;
+        gameObject.SetActive(false);
+        player.Spawner.UpdateActiveEnemySpawns();
+    }
     void ActivateSpawners()
     {
         foreach (Transform spawn in spawners)

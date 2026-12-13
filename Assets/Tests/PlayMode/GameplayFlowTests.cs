@@ -34,7 +34,7 @@ namespace ZBattleYard.Tests.PlayMode
         {
             yield return GameDriver.StartGame(game);
 
-            WeaponBuy wallWeapon = Object.FindAnyObjectByType<WeaponBuy>();
+            WeaponBuy wallWeapon = game.UnownedWallWeapon();
             Assert.IsNotNull(wallWeapon, "The level has no weapon to buy on a wall");
             Weapon weapon = wallWeapon.weapon;
             Assume.That(game.Owns(weapon), Is.False, "The player must not start with the wall weapon");
@@ -59,7 +59,7 @@ namespace ZBattleYard.Tests.PlayMode
         {
             yield return GameDriver.StartGame(game);
 
-            WeaponBuy wallWeapon = Object.FindAnyObjectByType<WeaponBuy>();
+            WeaponBuy wallWeapon = game.UnownedWallWeapon();
             game.SetMoney(wallWeapon.weapon.weaponPrice - 1);
             game.InteractWith(wallWeapon);
             yield return null;
@@ -266,7 +266,7 @@ namespace ZBattleYard.Tests.PlayMode
         {
             yield return GameDriver.StartGame(game);
 
-            WeaponBuy wallWeapon = Object.FindAnyObjectByType<WeaponBuy>();
+            WeaponBuy wallWeapon = game.UnownedWallWeapon();
             Assume.That(game.Owns(wallWeapon.weapon), Is.False);
 
             game.Inventory.SetCapacity(game.Inventory.weapons.Length + 1);
@@ -286,6 +286,35 @@ namespace ZBattleYard.Tests.PlayMode
             for (int s = 0; s < othersBefore.Length; s++)
                 if (s != slot)
                     Assert.AreEqual(othersBefore[s], game.Shooting.ReturnCurrentAmmo(s), $"Slot {s} must keep its ammo");
+        }
+
+        [UnityTest]
+        public IEnumerator MysteryBox_OpensForItsPrice_AndGivesTheWeaponItStopsOn()
+        {
+            yield return GameDriver.StartGame(game);
+
+            MysteryBox box = Object.FindObjectsByType<MysteryBox>(FindObjectsInactive.Exclude).FirstOrDefault();
+            Assert.IsNotNull(box, "The level has no mystery box");
+            Collider lid = GameDriver.ColliderOn(box, "MysteryBox");
+            Assert.IsNotNull(lid, "The mystery box has no collider on the MysteryBox layer");
+            game.SetMoney(box.price + 100);
+
+            game.InteractWith(lid);
+            int moneyAfterInteract = game.Money;
+            yield return GameDriver.WaitUntil(() => box.IsOpen, 2f);
+            Assert.IsTrue(box.IsOpen, $"Paying must open the box (money right after interacting: {moneyAfterInteract}, now: {game.Money})");
+            Assert.AreEqual(100, game.Money, "Opening must charge the box price");
+
+            yield return GameDriver.WaitUntil(() => box.OfferedWeapon != null, 10f);
+            Weapon offered = box.OfferedWeapon;
+            Assert.IsNotNull(offered, "The box must stop on a weapon");
+            if (game.Owns(offered))     // The shuffle is random: free the slot so the player can take it
+                game.Inventory.RemoveItem(game.Inventory.WeaponInInventoryIndex(offered));
+
+            game.InteractWith(lid);
+            yield return null;
+            Assert.IsTrue(game.Owns(offered), "Interacting with the open box must give its weapon");
+            Assert.AreEqual(100, game.Money, "Taking the weapon is free");
         }
 
         static bool IsAliveZombie(CharacterStats enemy) => enemy is ZombieStats zombie && zombie != null && !zombie.IsDead();

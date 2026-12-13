@@ -1,4 +1,5 @@
 using System.Collections;
+using System.Linq;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using ZBattleYard.Core;
@@ -19,7 +20,7 @@ namespace ZBattleYard.Tests.PlayMode
         public Inventory Inventory { get; private set; }
         public EquipmentManager Equipment { get; private set; }
         public WeaponShooting Shooting { get; private set; }
-        public PlayerPickup Pickup { get; private set; }
+        public PlayerInteractor Interactor { get; private set; }
         public PerkManager Perks { get; private set; }
         public UIManager UI { get; private set; }
         public Score Score { get; private set; }
@@ -48,7 +49,7 @@ namespace ZBattleYard.Tests.PlayMode
             Inventory = Object.FindAnyObjectByType<Inventory>();
             Equipment = Object.FindAnyObjectByType<EquipmentManager>();
             Shooting = Object.FindAnyObjectByType<WeaponShooting>();
-            Pickup = Object.FindAnyObjectByType<PlayerPickup>();
+            Interactor = Object.FindAnyObjectByType<PlayerInteractor>();
             Perks = Object.FindAnyObjectByType<PerkManager>();
             UI = Object.FindAnyObjectByType<UIManager>();
             Score = Object.FindAnyObjectByType<Score>();
@@ -73,7 +74,7 @@ namespace ZBattleYard.Tests.PlayMode
         public void InteractWith(Component target, float distance = 1.5f)
         {
             PlaceInFrontOfCamera(target, distance);
-            Pickup.Interact();
+            Interactor.Interact();
         }
 
         public static void PlaceInFrontOfCamera(Component target, float distance = 1.5f)
@@ -105,6 +106,14 @@ namespace ZBattleYard.Tests.PlayMode
         public int ReserveAmmo => Shooting.ReturnStorageAmmo(Equipment.currentlyEquippedWeapon);
 
         public bool Owns(Weapon weapon) => Inventory.WeaponInInventory(weapon);
+
+        /// <summary>A wall weapon the player does not have. (FindAnyObjectByType returned any of them, sometimes the starting pistol.)</summary>
+        public WeaponBuy UnownedWallWeapon() =>
+            Object.FindObjectsByType<WeaponBuy>(FindObjectsInactive.Exclude).FirstOrDefault(w => !Owns(w.weapon));
+
+        /// <summary>The collider of <paramref name="target"/> on <paramref name="layer"/>: what the interaction ray hits.</summary>
+        public static Collider ColliderOn(Component target, string layer) =>
+            target.GetComponentsInChildren<Collider>().FirstOrDefault(c => c.enabled && c.gameObject.layer == LayerMask.NameToLayer(layer));
 
         public void HoldFire()      => Shooting.StartShooting();
         public void ReleaseFire()   => Shooting.StopShooting();

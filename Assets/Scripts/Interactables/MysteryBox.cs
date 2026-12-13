@@ -3,7 +3,8 @@ using System.Collections.Generic;
 using UnityEngine;
 using ZBattleYard.Core;
 
-public class MysteryBox : MonoBehaviour
+/// <summary>Opens for a price, shuffles its weapons and offers the one it stops on.</summary>
+public class MysteryBox : MonoBehaviour, IInteractable
 {
     Animator controller;
     Animation gunMovement;
@@ -20,6 +21,9 @@ public class MysteryBox : MonoBehaviour
      [Header("Gun Logic")]
     public GameObject[] guns;
     [SerializeField] private GameObject gunsList;
+
+    [SerializeField] string boxText = "Mystery Box";
+    [SerializeField] string pickupText = "Pickup";
 
     /*[SerializeField] */public int price = 950;
     public int salePrice = 10;
@@ -117,6 +121,42 @@ public class MysteryBox : MonoBehaviour
 
     /// <summary>The player took the weapon: the box closes.</summary>
     public void WeaponTaken() => IsOpen = false;
+
+    /// <summary>The weapon the shuffle stopped on, or null while there is none to take.</summary>
+    public Weapon OfferedWeapon =>
+        CanTakeWeapon && selectedWeapon < guns.Length && guns[selectedWeapon].TryGetComponent(out ItemObject shown) ? shown.item as Weapon : null;
+
+    // Closed: open it. Open: take the weapon on offer (looking at the box or at the weapon itself)
+    public bool TryGetPrompt(PlayerInteractor player, out InteractionPrompt prompt)
+    {
+        if (!IsOpen)
+        {
+            prompt = InteractionPrompt.WithPrice(boxText, CurrentPrice(player.Run));   // The sale power-up lowers it
+            return true;
+        }
+
+        Weapon offered = OfferedWeapon;
+        prompt = offered != null ? InteractionPrompt.WithText(offered.name, pickupText) : default;
+        return offered != null && !player.Owns(offered);
+    }
+
+    public void Interact(PlayerInteractor player)
+    {
+        if (!IsOpen)
+        {
+            int boxPrice = CurrentPrice(player.Run);
+            if (player.Score.CanAfford(boxPrice) && RequestOpen())
+                player.Score.Spend(boxPrice);
+            return;
+        }
+
+        Weapon offered = OfferedWeapon;
+        if (offered == null || player.Owns(offered))
+            return;
+        int slot = player.Inventory.AddItem(offered);
+        WeaponTaken();
+        player.Equipment.EquipSlot(slot);
+    }
 
     public void OpenMysteryBox()
     {
