@@ -87,29 +87,33 @@ Assets/
     PowerUps/      Power-up drops and effects
     Interactables/ Mystery Box and other interactive objects
     UI/            HUD, menus, options, score
-    Managers/      Audio managers and global settings
+    Managers/      Match session, per-scene lookups, scene names, audio and settings
+    Effects/       Pooled effects and the surface impact table
+    Items/         Weapon and consumable data, wall weapons
     Input/         Input System actions (GameControls) and rebinding support
   Tests/
     EditMode/      Unit and data-validation tests
-    PlayMode/      End-to-end tests that load the real scenes
+    PlayMode/      End-to-end tests in the real scenes, plus explicit performance runs
   Art/ Audio/ Prefabs/ ScriptableObjects/ UI/ Rendering/
   ThirdParty/      Third-party packs (see CREDITS.md)
 ArtSource/         Blender, Photoshop, Illustrator and FL Studio source files
 ci/                CI helpers (.NET test project, offline compile check)
-docs/              Design notes and images
+docs/              Design notes, architecture, performance and images
 ```
 
 ## Design notes
 
 - **Data-driven content.** Weapons, perks and power-ups are `ScriptableObject`s, so new items need no code changes.
-- **Game rules separated from the engine.** Reload maths, wave scaling, scoring, loot chance and inventory slots live in `ZBattleYard.Core`, an assembly with `noEngineReferences`. They're pure functions that are unit tested in Unity and on plain .NET.
+- **Game rules separated from the engine.** The match state (`RunState`: money, stats, perks and power-ups as stat modifiers), reload maths, wave scaling, scoring, loot chance and inventory slots live in `ZBattleYard.Core`, an assembly with `noEngineReferences`. They're pure functions that are unit tested in Unity and on plain .NET.
 - **Assembly definitions.** `ZBattleYard.Core` → `ZBattleYard.Gameplay` → test assemblies, which keeps compile times short and dependencies explicit.
-- **New Input System.** One action asset (`GameControls`) for keyboard/mouse and gamepad. `GameInput` saves rebinds to `PlayerPrefs`, applies them to every live input instance and releases the instances of destroyed objects.
-- **Zombie AI.** NavMesh agents chase the player. Their speed and health scale with the wave, and they switch to ragdolls on death.
-- **Performance.** I used the Unity Profiler to find UI and spawning spikes. I merged several canvases into one with toggled panels, and added LODs. Lighting was originally baked with Bakery (a paid plugin that isn't included in this repository).
-- **Audio.** An Audio Mixer has groups for music, SFX, UI and voice, and the in-game music is a shuffled playlist.
+- **No singletons, nothing static per match.** Each match is a scene load with its own `GameSession`. Systems find each other in their own scene (`SceneLookup`), so a restart can never mix the new match with the old one.
+- **New Input System.** One action asset (`GameControls`) for keyboard/mouse and gamepad, one shared instance per scene (`GameInput.For`). Rebinds are saved to `PlayerPrefs` and applied to the live instances.
+- **Interaction through an interface.** Wall weapons, perk machines, blocked paths and the Mystery Box implement `IInteractable`. The player casts one ray and asks what it hit for a prompt.
+- **Zombie AI.** NavMesh agents chase the player and update their path at most every 0.2 s. Their speed and health scale with the wave, and they switch to ragdolls on death. They come from an object pool filled when the level loads.
+- **Performance.** I used the Unity Profiler to find UI and spawning spikes, and added LODs. An automated baseline now measures every change ([docs/PERFORMANCE.md](docs/PERFORMANCE.md)). Effects and world sounds are pooled, the UI is split into nested canvases, and gameplay code raises events that small UI presenters show. Lighting was originally baked with Bakery (a paid plugin that isn't included in this repository).
+- **Audio.** An Audio Mixer has groups for music, SFX, UI and voice. World sounds play on a pool of 3D voices routed to the SFX group, and the in-game music is a shuffled playlist.
 
-More detail, including the original level sketches, is in [docs/design.md](docs/design.md).
+How the code fits together is in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). The original design, including the level sketches, is in [docs/design.md](docs/design.md).
 
 ## Tests
 
@@ -117,7 +121,7 @@ More detail, including the original level sketches, is in [docs/design.md](docs/
 |---|---|---|
 | `Tests/EditMode/Core` | Reload and ammo rules, wave difficulty curve, score and loot chance, inventory slots | Unity Test Runner and .NET (`dotnet test ci/CoreTests`) |
 | `Tests/EditMode/Gameplay` | Settings defaults, audio conversion, and data validation (build scenes, weapons, perks, power-ups, input actions) | Unity Test Runner |
-| `Tests/PlayMode` | Damage and death (each enemy dies once) and healing on a real component; loads the main menu and the game scene, waits for the first wave and checks that a kill awards points and is counted once | Unity Test Runner |
+| `Tests/PlayMode` | What the player does in the real level: buying wall weapons, perks, paths and the Mystery Box; firing and reloading, pausing, dying and restarting; power-ups; the HUD. Also damage and death on a real component, waves spawning, kills scored once and pooled zombies reused | Unity Test Runner |
 
 Run them in Unity from *Window → General → Test Runner*. To run the core rules without Unity:
 
