@@ -48,6 +48,7 @@ Same scenario, same machine. Frame times in the batchmode Editor vary by about Â
 | Phase 3: interaction | 2.5 ms | 3.3 ms | 0.5 KB | The per-frame prompt work is gone; see below |
 | Phase 4: composition | 2.5 ms | 3.5 ms | 0.5 KB | One input per scene, pooled world sounds |
 | Phase 5: UI | 2.5 ms | 3.4 ms | 0.5 KB | Nested canvases; not visible in batchmode |
+| Phase 6: enemies and scene | 0.7 ms | 1.4 ms | 0.5 KB | Water: see below (off-screen in batchmode) |
 
 Phase 2 pools muzzle flashes, bullet impacts, blood and grenade explosions (`EffectPool`). Before it, each shot instantiated an impact and a muzzle flash, and the flash was never destroyed: a full magazine left one object per bullet under the weapon until the player changed weapons. Now a magazine reuses a handful of copies.
 
@@ -66,3 +67,19 @@ Of the 0.5 KB left, 0.3 KB comes from the Editor and the test runner: an empty s
 The whole UI was one canvas: HUD, tab stats, pause and options menus, end screen and loading screen. Any change rebuilt the geometry of all of it. That includes the ammo text on every shot, the stamina bar on every sprinting frame and the countdown every second. Phase 5 gives the HUD, the stamina bar, the tab stats, the pause menu, the end screen and the loading screen a canvas each. A change now rebuilds only its own canvas. Only the menus have a `GraphicRaycaster`.
 
 The batchmode run does not render, so the gain does not show in the table. The Profiler on a build shows it, under `Canvas.BuildBatch` and `Canvas.SendWillRenderCanvases`.
+
+### Horde
+
+`PerformanceBaseline.Horde_ThirtyZombiesChasingThePlayer` (explicit too) spawns the most zombies the map allows, 30, around a player who does not fire. Besides the frame it records scripts (`BehaviourUpdate`), navigation (`NavMeshManager`) and animation.
+
+| | Main thread median | Scripts | Navigation | Animation |
+|---|---|---|---|---|
+| Before phase 6 | 3.1 ms | 2.0 ms | 0.22 ms | 0.08 ms |
+| Water fixed | 1.4 ms | 0.44 ms | 0.21 ms | 0.08 ms |
+| Zombie paths throttled | 1.1 ms | 0.17 ms | 0.21 ms | 0.08 ms |
+
+Turning off one script type at a time showed where the 2 ms of scripts went. `LowPolyWater` took 1.6 ms. The 30 zombies together took 0.32 ms, and their sounds 0.015 ms.
+
+- **Water.** Every frame it moved about 15,000 vertices on the CPU (a distance and a sine each) and ran `RecalculateNormals`. It did that on the shared mesh, so playing in the Editor rewrote `Ocean50x50W750H750.asset` on disk. Now it moves a copy. It computes each vertex phase once, gets the normals from one cross product per triangle, and stops while no camera sees the water. On screen it costs 0.64 ms instead of 1.6 ms (measured with the visibility check off). Off screen it costs nothing. The batchmode runs never render it, which is why the tables show it at zero.
+- **Zombies.** Each one asked the NavMesh for a new path every frame (`SetDestination`), even with the player still. Now it asks every 0.2 s, and only if the player moved more than 0.5 m (`ChaseRules`). Animator parameters use hashes instead of strings.
+- **Zombie updates stay one per zombie.** Batching them under a manager saves the cost of Unity calling `Update`, which for 60 scripts is a few microseconds. It is worth it with hundreds of enemies, not with 30.

@@ -12,6 +12,9 @@ public class MysteryBox : MonoBehaviour, IInteractable
     // State of this box. They were static, shared by every box in the level: opening one opened them all
     bool openRequested;
     bool triggerWeapon = true;
+    bool idle;  // Closed and tidied up: nothing to do until someone opens it
+
+    static readonly int OpenLidState = Animator.StringToHash("OpenMysteryBox");
 
     /// <summary>The box is running: open, shuffling or showing a weapon.</summary>
     public bool IsOpen { get; private set; }
@@ -44,8 +47,11 @@ public class MysteryBox : MonoBehaviour, IInteractable
         gunMovement = GetComponentsInChildren<Animation>()[0];
     }
 
+    // The shuffle counts physics steps, so its speed does not depend on the frame rate
     void FixedUpdate()
     {
+        if (idle && !openRequested)
+            return;     // It used to check the animations and hide every weapon on every physics step while closed
         UpdateMysteryBox();
     }
 
@@ -66,11 +72,12 @@ public class MysteryBox : MonoBehaviour, IInteractable
         {
             OpenMysteryBox();
             openRequested = false;
+            idle = false;
             CanTakeWeapon = false;
             triggerWeapon = true;
             IsOpen = true;
         }
-        else if (controller.GetCurrentAnimatorStateInfo(0).IsName("OpenMysteryBox") || gunMovement.IsPlaying("GunRiseMysteryBox")) // Box is playing: Timer && Randomizer
+        else if (controller.GetCurrentAnimatorStateInfo(0).shortNameHash == OpenLidState || gunMovement.IsPlaying("GunRiseMysteryBox")) // Box is playing: Timer && Randomizer
         {
 
             if (!IsOpen) // Reset code
@@ -104,6 +111,7 @@ public class MysteryBox : MonoBehaviour, IInteractable
             timer = 0f;
             DisableGuns();
             IsOpen = false;
+            idle = true;
         }
     }
 

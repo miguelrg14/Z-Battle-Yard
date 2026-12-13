@@ -19,6 +19,18 @@ public class ZombieController : MonoBehaviour
     [SerializeField] float maxSpeed = 5f;
     [SerializeField] float speedVisualizer;
 
+    [Header("Pathfinding")]
+    [Tooltip("Seconds between path updates while the target moves")]
+    [SerializeField] float repathInterval = 0.2f;
+    [Tooltip("Metres the target must move before the path is updated")]
+    [SerializeField] float repathDistance = 0.5f;
+    bool hasPath;
+    float lastRepathTime;
+    Vector3 pathTarget;     // Where the current path leads
+
+    static readonly int SpeedParam = Animator.StringToHash("Speed");
+    static readonly int AttackTrigger = Animator.StringToHash("attack");
+
     bool canAttack;
     float timeBetweenAttacks = 1;
     float attackTimer;
@@ -51,14 +63,21 @@ public class ZombieController : MonoBehaviour
         if (target == null || !agent.isOnNavMesh)
             return;
 
-        agent.SetDestination(target.position);
-        anim.SetFloat("Speed", 1f, 0.3f, Time.deltaTime);
+        Vector3 targetPosition = target.position;
+        if (ChaseRules.ShouldRepath(hasPath, Time.time, lastRepathTime, repathInterval, (targetPosition - pathTarget).sqrMagnitude, repathDistance))
+        {
+            agent.SetDestination(targetPosition);
+            pathTarget = targetPosition;
+            lastRepathTime = Time.time;
+            hasPath = true;
+        }
+        anim.SetFloat(SpeedParam, 1f, 0.3f, Time.deltaTime);
         RotateToTarget();
 
-        float distanceToTarget = Vector3.Distance(target.position, transform.position);
+        float distanceToTarget = Vector3.Distance(targetPosition, transform.position);
         if(distanceToTarget <= agent.stoppingDistance + 0.2f) // Stop zombie when near player ==> Attack
         {
-            anim.SetFloat("Speed", 0f);
+            anim.SetFloat(SpeedParam, 0f);
 
             if (canAttack && targetStats != null && !targetStats.IsDead())
                 AttackTarget(targetStats);
@@ -78,7 +97,7 @@ public class ZombieController : MonoBehaviour
 
     void AttackTarget(CharacterStats statsToDamage)
     {
-        anim.SetTrigger("attack");
+        anim.SetTrigger(AttackTrigger);
         stats.DealDamage(statsToDamage);
         attackTimer = 0;
         zombieSoundManager.PlayAttackEffect();
@@ -100,8 +119,8 @@ public class ZombieController : MonoBehaviour
     {
         this.wave = wave;
         Initialize();
-        anim.ResetTrigger("attack");
-        anim.SetFloat("Speed", 0f);
+        anim.ResetTrigger(AttackTrigger);
+        anim.SetFloat(SpeedParam, 0f);
     }
 
     void Initialize()
@@ -114,5 +133,6 @@ public class ZombieController : MonoBehaviour
 
         speedVisualizer = agent.speed;
         attackTimer = 0;
+        hasPath = false;    // A zombie out of the pool asks for a path at once
     }
 }
