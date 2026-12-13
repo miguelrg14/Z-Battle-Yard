@@ -32,16 +32,23 @@ public class ZombieSoundManager : MonoBehaviour
         WalkEffects_Timer();
         if (timer <= 0)
         {
-            AudioClip clip = walkingClips[Random.Range(0, walkingClips.Length - 1)];
-            zombieAudioSource.PlayOneShot(clip);
+            PlayRandom(walkingClips);
             timer = waitTime;
         }
     }
     public void PlayAttackEffect()
     {
-        AudioClip clip = walkingClips[Random.Range(0, attackClips.Length - 1)];
+        // Used to pick from walkingClips with the attackClips length (wrong clips, or an exception if attackClips was longer)
         zombieAudioSource.Stop();
-        zombieAudioSource.PlayOneShot(clip);
+        PlayRandom(attackClips);
+    }
+
+    void PlayRandom(AudioClip[] clips)
+    {
+        if (clips == null || clips.Length == 0)
+            return;
+        // Random.Range(int, int) excludes the maximum, so "Length - 1" never played the last clip
+        zombieAudioSource.PlayOneShot(clips[Random.Range(0, clips.Length)]);
     }
 
     void WalkEffects_Timer()

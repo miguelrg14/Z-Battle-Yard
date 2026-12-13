@@ -20,7 +20,7 @@ public class GraphicOptionsManager : MonoBehaviour
     TextMeshProUGUI fov_Slider_Text;
     TextMeshProUGUI fpsLimit_Slider_Text;
     TextMeshProUGUI vSync_Dropdown_Text;
-    new Camera camera;
+    Camera camera;
 
     Resolution[] resolutions;
     int currentResolutionIndex = 0;

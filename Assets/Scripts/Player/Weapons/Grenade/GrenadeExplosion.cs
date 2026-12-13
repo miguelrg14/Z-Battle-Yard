@@ -49,13 +49,14 @@ public class GrenadeExplosion : MonoBehaviour
                 dest.Destroy();
             }
         }
-        ///
+        /// Second pass after the destructibles broke, so their pieces get pushed too
         Collider[] collidersToMove = Physics.OverlapSphere(transform.position, explosionRadius); // Get all the nearby objects
+        HashSet<CharacterStats> damaged = new HashSet<CharacterStats>(); // A zombie has one collider per ragdoll bone: damage it only once
 
         foreach(Collider nearbyObject in collidersToMove)
         {
-            Rigidbody rb = nearbyObject.GetComponent<Rigidbody>(); // Search for rigidbodies 
-            Damage(nearbyObject); // Apply damage to nearby objects
+            Rigidbody rb = nearbyObject.GetComponent<Rigidbody>(); // Search for rigidbodies
+            Damage(nearbyObject, damaged); // Apply damage to nearby objects
             if (rb != null) // If object has a rigidbody
             {
                 rb.AddExplosionForce(explosionForce, transform.position, explosionRadius); // Add a force to the object to pull it away from the grenade
@@ -64,24 +65,28 @@ public class GrenadeExplosion : MonoBehaviour
         Destroy(gameObject);
         SFXManager.PlaySound_AudioMixer(explosionSound, gameObject.transform.position, volumeMultiplier);
     }
-    void Damage(Collider hit)
+    void Damage(Collider hit, HashSet<CharacterStats> damaged)
     {
         // Damage
         if (hit.transform.gameObject.layer == LayerMask.NameToLayer("EnemyBody") || hit.transform.gameObject.layer == LayerMask.NameToLayer("EnemyHead"))
         {
             ZombieStats enemyStats = hit.transform.GetComponentInParent<ZombieStats>();
 
-            if (enemyStats.IsDead())
+            if (enemyStats == null || enemyStats.IsDead() || !damaged.Add(enemyStats))
                 return;
 
-            if (PowerUpManager.instaKillActive) enemyStats.InstantKill();   // PowerUp
+            if (PowerUpManager.instaKillActive)
+            {
+                enemyStats.InstantKill();   // PowerUp
+                return;
+            }
 
             enemyStats.TakeDamage(damage);
         }
         if (hit.transform.gameObject.layer == LayerMask.NameToLayer("Player"))
         {
             PlayerStats stats = hit.transform.GetComponent<PlayerStats>();
-            if (stats.IsDead())
+            if (stats == null || stats.IsDead() || !damaged.Add(stats))
                 return;
 
             stats.TakeDamage(damage);
