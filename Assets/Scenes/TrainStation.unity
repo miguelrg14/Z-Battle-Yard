@@ -86409,7 +86409,7 @@ MonoBehaviour:
   enableWASDRotation: 1
   enableWASDPosition: 1
   enableWASDWalk: 1
-  enableWeaponKnockback: 1
+  enableWeaponKnockback: 0
   mouseIntensityPosition: 0.03
   mouseMaxIntensityPosition: 0.05
   mouseIntensitySmoothPosition: 4

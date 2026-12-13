@@ -2,6 +2,7 @@ using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.InputSystem;
+using ZBattleYard.Core;
 
 public class CameraController : MonoBehaviour
 {
@@ -43,7 +44,9 @@ public class CameraController : MonoBehaviour
     void CalculateView()
     {
         CalculateViewMouse(playerInput.OnFoot.Look.ReadValue<Vector2>(), 0.1f); // Mouse
-        CalculateViewMouse(playerInput.OnFootGamePad.Look.ReadValue<Vector2>(), 1); // Gamepad
+        // A stick gives a rate, not a per-frame delta like the mouse: scale it by the frame time (kept at its 60 fps speed),
+        // otherwise the camera turned faster the higher the frame rate
+        CalculateViewMouse(playerInput.OnFootGamePad.Look.ReadValue<Vector2>(), Time.deltaTime * Smoothing.ReferenceFrameRate); // Gamepad
 
     }
 

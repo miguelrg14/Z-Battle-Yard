@@ -1,4 +1,5 @@
 using UnityEngine;
+using ZBattleYard.Core;
 
 public class CameraRecoil : MonoBehaviour
 {
@@ -22,8 +23,10 @@ public class CameraRecoil : MonoBehaviour
 
     void Update()
     {
-        targetRotation = Vector3.Lerp(targetRotation, Vector3.zero, returnSpeed * Time.deltaTime);
-        currentRotation = Vector3.Slerp(currentRotation, targetRotation, snappiness * Time.fixedDeltaTime); // "Slerp()" works better with rotations, that's why I use it instead of "Lerp()"
+        // Frame-rate independent: the old code used fixedDeltaTime inside Update, so the recoil snapped faster at high frame rates
+        float dt = Time.deltaTime;
+        targetRotation = Vector3.Lerp(targetRotation, Vector3.zero, Smoothing.DampFactor(returnSpeed, dt));
+        currentRotation = Vector3.Slerp(currentRotation, targetRotation, Smoothing.DampFactor(Smoothing.LegacyFixedStepRate(snappiness), dt)); // "Slerp()" works better with rotations, that's why I use it instead of "Lerp()"
 
         transform.localRotation = Quaternion.Euler(currentRotation); // Start Rotation
     }

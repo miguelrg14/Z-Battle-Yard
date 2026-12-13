@@ -1,4 +1,5 @@
 using UnityEngine;
+using ZBattleYard.Core;
 
 public class HeadMovement : MonoBehaviour
 {
@@ -46,6 +47,8 @@ public class HeadMovement : MonoBehaviour
     [Header("Headbob 1")]
     [SerializeField] Transform cameraHolder;
     [HideInInspector] float currentBobFrequency;
+    float bobFrequencyVelocity;
+    const float BobFrequencySmoothTime = 0.15f;
     [SerializeField] float walkingBobFrequency = 5f;
     [SerializeField] float runningBobFrequency = 7.5f;
     [SerializeField] float bobHorizontalAmplitude = 0.025f;
@@ -55,7 +58,7 @@ public class HeadMovement : MonoBehaviour
     public static bool isWalkingBobbing; // State
     float walkingTime;
     Vector3 targetCameraPosition;
-    new Transform camera;
+    Transform camera;
 
     [Header("FOV")]
     [SerializeField] Camera camFOV;
@@ -126,7 +129,8 @@ public class HeadMovement : MonoBehaviour
     void InputCalculations()
     {
         /// New input system way! 
-        mouseInput = playerInput.OnFoot.Look.ReadValue<Vector2>();  // Mouse
+        Vector2 mouseDelta = playerInput.OnFoot.Look.ReadValue<Vector2>();  // Mouse (a per-frame delta: scale it to its 60 fps size)
+        mouseInput = new Vector2(Smoothing.PerFrameToReference(mouseDelta.x, Time.deltaTime), Smoothing.PerFrameToReference(mouseDelta.y, Time.deltaTime));
         padInput = playerInput.OnFootGamePad.Look.ReadValue<Vector2>(); // Gamepad
         input = mouseInput + padInput; // As Keyboard and Gamepad won't be used at the same time by the same player, I just add them together in the same variable!
 
@@ -145,7 +149,7 @@ public class HeadMovement : MonoBehaviour
 
         Vector3 finalPosition = new Vector3(moveX, 0, movez);
 
-        camera.localPosition = Vector3.Lerp(camera.localPosition, finalPosition + initialPosition, Time.deltaTime * WASDSmoothIntensityPos);
+        camera.localPosition = Vector3.Lerp(camera.localPosition, finalPosition + initialPosition, Smoothing.DampFactor(WASDSmoothIntensityPos, Time.deltaTime));
     }
     /// WASD Input Rotation
     void UpdateWASDtRotation()
@@ -153,11 +157,14 @@ public class HeadMovement : MonoBehaviour
         targetCamRotation.z = WASDIntensityRotationX * (invertWASDRotationX ? -WASDInput.x : WASDInput.x);
         targetCamRotation.x = WASDIntensityRotationY * (invertWASDRotationY ? -WASDInput.y : WASDInput.y);
 
-        targetCamRotation = Vector3.SmoothDamp(targetCamRotation, Vector3.zero, ref targetCamMovementRotationVelocity, Time.smoothDeltaTime * WASDSmoothingRotation);
-        newCamMovementRotation = Vector3.SmoothDamp(newCamMovementRotation, targetCamRotation, ref newCamMovementRotationVelocity, Time.smoothDeltaTime * WASDSmoothingRotation);
+        // Smooth time scaled to the reference frame rate (it used to shrink at high frame rates)
+        float dt = Time.deltaTime;
+        float smoothTime = Mathf.Max(0.001f, WASDSmoothingRotation / Smoothing.ReferenceFrameRate);
+        targetCamRotation = Vector3.SmoothDamp(targetCamRotation, Vector3.zero, ref targetCamMovementRotationVelocity, smoothTime, Mathf.Infinity, dt);
+        newCamMovementRotation = Vector3.SmoothDamp(newCamMovementRotation, targetCamRotation, ref newCamMovementRotationVelocity, smoothTime, Mathf.Infinity, dt);
 
         // Apply the final rotation adding up every rotation calculated in the previous code lines
-        camera.localRotation = Quaternion.Slerp(camera.localRotation, Quaternion.Euler(newCamRotation + newCamMovementRotation) * originRotation, Time.smoothDeltaTime * WASDSmoothingRotation);
+        camera.localRotation = Quaternion.Slerp(camera.localRotation, Quaternion.Euler(newCamRotation + newCamMovementRotation) * originRotation, Smoothing.DampFactor(WASDSmoothingRotation, dt));
     }
 
     #endregion
@@ -174,7 +181,7 @@ public class HeadMovement : MonoBehaviour
 
         Vector3 finalPosition = new Vector3(moveX, moveY, 0);
 
-        camera.localPosition = Vector3.Lerp(camera.localPosition, finalPosition + initialPosition, Time.deltaTime * mouseIntensitySmoothPosition);
+        camera.localPosition = Vector3.Lerp(camera.localPosition, finalPosition + initialPosition, Smoothing.DampFactor(mouseIntensitySmoothPosition, Time.deltaTime));
     }
 
     #endregion
@@ -185,21 +192,10 @@ public class HeadMovement : MonoBehaviour
 
     void CalculateCurrentHeadBobValue() // Calculates "currentBobFrequency" value to use in "CalculateHeadBobOffset(float t)"
     {
-        if (MovementController.isSprinting)
-        {
-            currentBobFrequency = Mathf.SmoothDamp(currentBobFrequency, runningBobFrequency, ref currentBobFrequency, Time.smoothDeltaTime);
-            return;
-        }
-        if (!MovementController.isSprinting)
-        {
-            currentBobFrequency = Mathf.SmoothDamp(currentBobFrequency, walkingBobFrequency, ref currentBobFrequency, Time.smoothDeltaTime);
-            return;
-        }
-        else
-        {
-            currentBobFrequency = Mathf.SmoothDamp(currentBobFrequency, 0, ref currentBobFrequency, Time.smoothDeltaTime);
-            return;
-        }
+        // The old code passed currentBobFrequency as its own SmoothDamp velocity, which made the frequency jump around,
+        // and used the frame time as the smooth time. It now eases with a fixed smooth time and its own velocity.
+        float target = MovementController.isSprinting ? runningBobFrequency : walkingBobFrequency;
+        currentBobFrequency = Mathf.SmoothDamp(currentBobFrequency, target, ref bobFrequencyVelocity, BobFrequencySmoothTime, Mathf.Infinity, Time.deltaTime);
     }
     void IsWalkingBobbingVerification() // Verifies if "WASDinput > 0" to start the method or not
     {
@@ -235,7 +231,7 @@ public class HeadMovement : MonoBehaviour
 
         targetCameraPosition = cameraHolder.position + CalculateHeadBobOffset(walkingTime); // Calculate the camera's target position
         
-        camera.position = Vector3.Lerp(camera.position, targetCameraPosition, Time.smoothDeltaTime * headBobSmoothing);    // Interpolate position
+        camera.position = Vector3.Lerp(camera.position, targetCameraPosition, Smoothing.DampFactor(headBobSmoothing, Time.deltaTime));    // Interpolate position
         if ((camera.position - targetCameraPosition).magnitude <= 0.001) camera.position = targetCameraPosition;    // Snap to position if it is close enough
 
         if (focusOnTarget)
@@ -265,20 +261,14 @@ public class HeadMovement : MonoBehaviour
 
     void DynamicFOV()
     {
-        int currentFov = GameSettings.FieldOfView;
+        // The old code lerped from the base FOV every frame, so it never got near the target (and the result changed with the frame rate).
+        // It now eases from the current FOV towards the target.
+        float baseFov = GameSettings.FieldOfView;
+        float targetFov = baseFov;
+        if (MovementController.isSprinting)         targetFov += FovIncreaseRun;
+        else if (WASDInput.sqrMagnitude > 0f)      targetFov += FovIncreaseWalk;
 
-        if (MovementController.isSprinting) // When sprinting
-        {
-            camFOV.fieldOfView = Mathf.Lerp(currentFov, currentFov + FovIncreaseRun, smoothInterpolation * Time.deltaTime);
-            return;
-        }
-        if (WASDInput.y > 0 || WASDInput.y < 0 || WASDInput.x > 0 || WASDInput.x < 0) // When walking
-        {
-            camFOV.fieldOfView = Mathf.Lerp(currentFov, currentFov + FovIncreaseWalk, smoothInterpolation * Time.deltaTime);
-            return;
-        }
-        else // When player is static
-            camFOV.fieldOfView = Mathf.Lerp(currentFov, currentFov, smoothInterpolation * Time.deltaTime);
+        camFOV.fieldOfView = Mathf.Lerp(camFOV.fieldOfView, targetFov, Smoothing.DampFactor(smoothInterpolation, Time.deltaTime));
     }
 
     #endregion

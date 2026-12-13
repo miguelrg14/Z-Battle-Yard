@@ -115,7 +115,7 @@ public class WeaponShooting : MonoBehaviour
         RaycastHit hit;
         GunSFXManager.PlayGunSound(currentWeapon.shotSound);
         cameraRecoil.RecoilFire();
-        WeaponSway.activateWeaponKnockback = true;
+        WeaponSway.NotifyFired();
 
         if (Physics.Raycast(ray, out hit, currentWeapon.range, shootingAvoidLayers))
         {

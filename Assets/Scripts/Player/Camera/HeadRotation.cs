@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
+using ZBattleYard.Core;
 
 public class HeadRotation : MonoBehaviour
 {
@@ -54,10 +55,14 @@ public class HeadRotation : MonoBehaviour
         targetCamRotation.z = WASDIntensityRotationX * (invertWASDRotationX ? -WASDInput.x : WASDInput.x);
         targetCamRotation.x = WASDIntensityRotationY * (invertWASDRotationY ? -WASDInput.y : WASDInput.y);
 
-        targetCamRotation = Vector3.SmoothDamp(targetCamRotation, Vector3.zero, ref targetCamMovementRotationVelocity, Time.smoothDeltaTime * WASDSmoothingRotation);
-        newCamMovementRotation = Vector3.SmoothDamp(newCamMovementRotation, targetCamRotation, ref newCamMovementRotationVelocity, Time.smoothDeltaTime * WASDSmoothingRotation);
+        // The smooth time used to be smoothDeltaTime * WASDSmoothingRotation, which got shorter (snappier) at high frame rates.
+        // Dividing by the reference frame rate keeps the 60 fps feel at any frame rate.
+        float dt = Time.deltaTime;
+        float smoothTime = Mathf.Max(0.001f, WASDSmoothingRotation / Smoothing.ReferenceFrameRate);
+        targetCamRotation = Vector3.SmoothDamp(targetCamRotation, Vector3.zero, ref targetCamMovementRotationVelocity, smoothTime, Mathf.Infinity, dt);
+        newCamMovementRotation = Vector3.SmoothDamp(newCamMovementRotation, targetCamRotation, ref newCamMovementRotationVelocity, smoothTime, Mathf.Infinity, dt);
 
         // Apply the final rotation adding up every rotation calculated in the previous code lines
-        this.transform.localRotation = Quaternion.Slerp(this.transform.localRotation, Quaternion.Euler(newCamRotation + newCamMovementRotation) * originRotation, Time.smoothDeltaTime * WASDSmoothingRotation);
+        this.transform.localRotation = Quaternion.Slerp(this.transform.localRotation, Quaternion.Euler(newCamRotation + newCamMovementRotation) * originRotation, Smoothing.DampFactor(WASDSmoothingRotation, dt));
     }
 }
