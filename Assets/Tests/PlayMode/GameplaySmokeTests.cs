@@ -86,6 +86,14 @@ namespace ZBattleYard.Tests.PlayMode
 
             Assert.AreEqual(recoilRotation, recoil.transform.localRotation, "Effects must not write their own transform");
             Assert.AreNotEqual(cameraRotation, camera.transform.localRotation, "The recoil must reach the camera through the rig");
+
+            // Reactive recoil: shots of a burst kick harder than the first one
+            Weapon weapon = Object.FindAnyObjectByType<EquipmentManager>().defaultWeapon;
+            Assert.Greater(weapon.recoilGrowthPerShot, 0f, "The default weapon should have some recoil growth");
+            yield return new WaitForSeconds(Mathf.Max(weapon.recoilResetTime, weapon.fireRate * 1.5f) + 0.1f);
+            float firstShot = recoil.RecoilFire(weapon);
+            float secondShot = recoil.RecoilFire(weapon);
+            Assert.Greater(secondShot, firstShot, "Sustained fire must make the recoil climb");
         }
 
         [UnityTest]

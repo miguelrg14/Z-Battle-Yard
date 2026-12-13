@@ -118,8 +118,9 @@ public class WeaponShooting : MonoBehaviour
         Ray ray = cam.ScreenPointToRay(new Vector3(Screen.width / 2, Screen.height / 2));
         RaycastHit hit;
         GunSFXManager.PlayGunSound(currentWeapon.shotSound);
-        cameraRecoil.RecoilFire();
-        WeaponSway.NotifyFired();
+        // One reactive kick for the camera and the weapon model, so both move as one
+        float recoilStrength = cameraRecoil.RecoilFire(currentWeapon);
+        WeaponSway.NotifyFired(recoilStrength);
 
         // Auto sync transforms is off: without this the bone hitboxes are where the last physics step left them
         // (up to a fixed step behind the animation the player is aiming at), not where the zombie is drawn

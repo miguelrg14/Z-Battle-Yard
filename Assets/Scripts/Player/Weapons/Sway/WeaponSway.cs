@@ -11,8 +11,9 @@ using ZBattleYard.Core;
 public class WeaponSway : MonoBehaviour
 {
     /// <summary>Raised on every shot. Every enabled WeaponSway with knockback turned on reacts to it.</summary>
-    public static event Action Fired;
-    public static void NotifyFired() => Fired?.Invoke();
+    /// <summary>Raised on every shot with its recoil strength (1 = a first shot standing still).</summary>
+    public static event Action<float> Fired;
+    public static void NotifyFired(float strength = 1f) => Fired?.Invoke(strength);
 
     GameControls playerInput;
     PlayerStats stats;
@@ -324,14 +325,16 @@ public class WeaponSway : MonoBehaviour
 
     #region Shooting Knockback
 
-    void OnFired()
+    void OnFired(float strength)
     {
         if (!isMine || !enableWeaponKnockback || !isActiveAndEnabled)
             return;
 
-        knockbackTargetOffset = Vector3.ClampMagnitude(knockbackTargetOffset + knockbackKick, maxKnockbackDistance);
-        knockbackTargetEuler.x = Mathf.Max(knockbackTargetEuler.x - knockbackPitch, -maxKnockbackPitch); // Negative X = muzzle up
-        knockbackTargetEuler.y = Mathf.Clamp(knockbackTargetEuler.y + UnityEngine.Random.Range(-knockbackRandomYaw, knockbackRandomYaw), -maxKnockbackYaw, maxKnockbackYaw);
+        // Scaled by the same reactive recoil as the camera: stance, movement and sustained fire
+        strength = Mathf.Max(0f, strength);
+        knockbackTargetOffset = Vector3.ClampMagnitude(knockbackTargetOffset + knockbackKick * strength, maxKnockbackDistance);
+        knockbackTargetEuler.x = Mathf.Max(knockbackTargetEuler.x - knockbackPitch * strength, -maxKnockbackPitch); // Negative X = muzzle up
+        knockbackTargetEuler.y = Mathf.Clamp(knockbackTargetEuler.y + UnityEngine.Random.Range(-knockbackRandomYaw, knockbackRandomYaw) * strength, -maxKnockbackYaw, maxKnockbackYaw);
     }
 
     void UpdateKnockback(float dt)

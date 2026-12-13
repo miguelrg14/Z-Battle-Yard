@@ -31,3 +31,10 @@ MonoBehaviour:
   reloadSound: {fileID: 8300000, guid: 6cbd73a80d9caa14db590dd863307c41, type: 3}
   wepAppearingSound: {fileID: 0}
   wepSaveSound: {fileID: 0}
+  recoilVertical: 1.8
+  recoilHorizontal: 1
+  recoilRoll: 0.35
+  recoilHorizontalPattern: 0.8
+  recoilGrowthPerShot: 0.12
+  recoilMaxGrowthShots: 8
+  recoilResetTime: 0.25
