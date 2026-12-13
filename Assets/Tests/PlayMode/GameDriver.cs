@@ -77,6 +77,26 @@ namespace ZBattleYard.Tests.PlayMode
             Interactor.Interact();
         }
 
+        /// <summary>
+        /// Like <see cref="InteractWith"/>, for a collider that something else may move (an animated object): places it, checks the
+        /// camera ray really hits it and only then interacts, trying again for a few frames. Fails with where things were.
+        /// </summary>
+        public IEnumerator InteractWhenLookingAt(Collider target, float distance = 1.5f)
+        {
+            for (int attempt = 0; attempt < 5; attempt++)
+            {
+                PlaceInFrontOfCamera(target, distance);
+                Ray ray = Camera.main.ViewportPointToRay(new Vector3(0.5f, 0.5f, 0f));
+                if (target.Raycast(ray, out _, distance + 5f))
+                {
+                    Interactor.Interact();
+                    yield break;
+                }
+                yield return null;
+            }
+            NUnit.Framework.Assert.Fail($"Could not get the camera to look at {target.name}: {Describe(target)}");
+        }
+
         public static void PlaceInFrontOfCamera(Component target, float distance = 1.5f)
         {
             Transform cam = Camera.main.transform;
@@ -84,7 +104,11 @@ namespace ZBattleYard.Tests.PlayMode
 
             // The near face of the collider goes at that distance: big colliders (a whole wall) would otherwise
             // swallow the camera, and a ray that starts inside a collider does not hit it
-            Collider collider = target.GetComponent<Collider>();
+            Physics.SyncTransforms();   // Bounds come from the physics scene: without this they can be a step behind the transform
+            // The collider given, or the first enabled one: an object can have a disabled one first (one mystery box does)
+            Collider collider = target as Collider;
+            if (collider == null)
+                collider = target.GetComponents<Collider>().FirstOrDefault(c => c.enabled);
             Vector3 offset = Vector3.zero;
             if (collider != null)
             {
@@ -112,6 +136,28 @@ namespace ZBattleYard.Tests.PlayMode
             Object.FindObjectsByType<WeaponBuy>(FindObjectsInactive.Exclude).FirstOrDefault(w => !Owns(w.weapon));
 
         /// <summary>The collider of <paramref name="target"/> on <paramref name="layer"/>: what the interaction ray hits.</summary>
+        /// <summary>What the interaction ray hits now, for failure messages.</summary>
+        public static string WhatTheCameraLooksAt(float range = 3f)
+        {
+            Ray ray = Camera.main.ViewportPointToRay(new Vector3(0.5f, 0.5f, 0f));
+            int layers = LayerMask.GetMask("Perk", "Pickup", "MysteryBoxWeapon", "MysteryBox", "PurchasableWall", "PurchasableWeapon");
+            return Physics.Raycast(ray, out RaycastHit hit, range, layers)
+                ? $"{hit.collider.name} (layer {LayerMask.LayerToName(hit.collider.gameObject.layer)}) at {hit.distance:F2} m"
+                : "nothing";
+        }
+
+        /// <summary>Where <paramref name="collider"/> is from the camera, for failure messages.</summary>
+        public static string Describe(Collider collider)
+        {
+            Camera cam = Camera.main;
+            Ray ray = cam.ViewportPointToRay(new Vector3(0.5f, 0.5f, 0f));
+            bool direct = collider.Raycast(ray, out RaycastHit hit, 10f);
+            int mainCameras = Object.FindObjectsByType<Camera>().Count(c => c.CompareTag("MainCamera"));
+            return $"camera {cam.name} in {cam.gameObject.scene.name} at {cam.transform.position} fwd {cam.transform.forward} ({mainCameras} main cameras); " +
+                   $"{collider.name} in {collider.gameObject.scene.name} bounds {collider.bounds.center} size {collider.bounds.size}, transform {collider.transform.position}, " +
+                   $"static {collider.gameObject.isStatic}, rigidbody {collider.attachedRigidbody != null}; direct ray hit {direct}" + (direct ? $" at {hit.distance:F2}" : "");
+        }
+
         public static Collider ColliderOn(Component target, string layer) =>
             target.GetComponentsInChildren<Collider>().FirstOrDefault(c => c.enabled && c.gameObject.layer == LayerMask.NameToLayer(layer));
 

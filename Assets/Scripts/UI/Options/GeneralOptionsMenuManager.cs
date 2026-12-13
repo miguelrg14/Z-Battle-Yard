@@ -28,7 +28,7 @@ public class GeneralOptionsMenuManager : MonoBehaviour
         audioCanvas.SetActive(true);
     }
 
-    public void MainMenu() => SceneManager.LoadScene(0);
+    public void MainMenu() => SceneManager.LoadScene(SceneNames.MainMenu);
     public void Quit() => Application.Quit();
 
     void Start()

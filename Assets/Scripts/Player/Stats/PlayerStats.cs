@@ -220,7 +220,7 @@ public class PlayerStats : CharacterStats
     {
         hud = GetComponent<PlayerHUD>();
         ui = GetComponent<UIManager>();
-        statsManager = GetComponentInChildren<StatsManager>();
+        statsManager = SceneLookup.Find<StatsManager>(this);
         run = GameSession.FindRun(this);
         run.ModifiersChanged += ApplyRunModifiers;
         baseMaxHealth = maxHealth;

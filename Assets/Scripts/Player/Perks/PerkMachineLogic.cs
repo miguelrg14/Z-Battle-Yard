@@ -22,7 +22,7 @@ public class PerkMachineLogic : MonoBehaviour, IInteractable
         if (player.Perks.Has(perk) || !player.Score.CanAfford(perk.price) || !player.Perks.Acquire(perk))
             return;
 
-        SFXManager.PlaySound_AudioMixer(perk.pickupSound, player.transform.position);
+        if (player.Sfx != null) player.Sfx.PlaySound(perk.pickupSound);
         player.Score.Spend(perk.price);
     }
 }

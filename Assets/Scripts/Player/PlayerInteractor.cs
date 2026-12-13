@@ -31,6 +31,7 @@ public class PlayerInteractor : MonoBehaviour
     public PlayerStats Stats { get; private set; }
     public PerkManager Perks { get; private set; }
     public EnemySpawner Spawner { get; private set; }
+    public SFXManager Sfx { get; private set; }
 
     void Awake()
     {
@@ -41,18 +42,16 @@ public class PlayerInteractor : MonoBehaviour
         Equipment = GetComponent<EquipmentManager>();
         Stats = GetComponent<PlayerStats>();
         Perks = GetComponent<PerkManager>();
-        Spawner = GetComponentInChildren<EnemySpawner>();
+        Spawner = SceneLookup.Find<EnemySpawner>(this);
+        Sfx = SFXManager.For(this);
         interactableLayers = LayerMask.GetMask(InteractableLayerNames);
     }
 
     void Start()
     {
-        playerInput = GameInput.CreateControls(this);
-        playerInput.Enable();
+        playerInput = GameInput.For(this);
         playerInput.OnFoot.Interact.performed += e => Interact();
     }
-
-    void OnDisable() => playerInput?.Disable();
 
     void Update()
     {

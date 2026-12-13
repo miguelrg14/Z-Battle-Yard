@@ -7,6 +7,7 @@ public class CollisionDetection : MonoBehaviour
 {
     [SerializeField] ImpactEffects impacts;
     RunState run;   // Perks and power-ups of this match
+    PlayerHUD hud;
 
     [SerializeField] int damage = 10;
     [SerializeField] float impactForce = 30f;
@@ -42,7 +43,7 @@ public class CollisionDetection : MonoBehaviour
 
             if (run.Has(RunStat.InstaKill))   enemyStats.InstantKill();
             else                            enemyStats.TakeDamage(Mathf.RoundToInt(damage * run.Multiplier(RunStat.MeleeDamage)));   // Golden Strike perk
-            PlayerHUD.instance.UpdateScoreHitAmount();
+            hud.UpdateScoreHitAmount();
         }
     }
 
@@ -56,6 +57,7 @@ public class CollisionDetection : MonoBehaviour
     void GetReferences()
     {
         run = GameSession.FindRun(this);
+        hud = SceneLookup.Find<PlayerHUD>(this);
     }
 }
 

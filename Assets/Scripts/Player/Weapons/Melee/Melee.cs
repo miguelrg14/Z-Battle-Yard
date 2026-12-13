@@ -57,13 +57,8 @@ public class Melee : MonoBehaviour
     }
     void Initialize()
     {
-        playerInput = GameInput.CreateControls(this); // Initialize New input system
-        playerInput.Enable();
+        playerInput = GameInput.For(this); // Initialize New input system
         playerInput.Weapon.Melee.performed += e => CalculateMelee(); // Melee
         meleeWeapon.SetActive(false);
-    }
-    void OnDisable()
-    {
-        playerInput.Disable();
     }
 }

@@ -19,13 +19,7 @@ public class GameSession : MonoBehaviour
     /// when a match restarts, the new scene wakes up while the old one is still loaded, and a plain FindAnyObjectByType
     /// could hand the new match the old match's session.
     /// </summary>
-    public static GameSession Find(Component caller)
-    {
-        foreach (GameSession session in FindObjectsByType<GameSession>())
-            if (session.gameObject.scene == caller.gameObject.scene)
-                return session;
-        return null;
-    }
+    public static GameSession Find(Component caller) => SceneLookup.Find<GameSession>(caller);
 
     /// <summary>The run of <paramref name="caller"/>'s scene, or a throwaway one so a system can work outside a match.</summary>
     public static RunState FindRun(Component caller)

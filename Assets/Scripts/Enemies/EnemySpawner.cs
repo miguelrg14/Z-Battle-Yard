@@ -259,8 +259,8 @@ public class EnemySpawner : MonoBehaviour
 
     void GetReferences()
     {
-        statsManager = GetComponent<StatsManager>();
-        grenadeLogic = GetComponentInParent<GrenadeLogic>();
+        statsManager = SceneLookup.Find<StatsManager>(this);
+        grenadeLogic = SceneLookup.Find<GrenadeLogic>(this);
     }
     void InitializeVariables()
     {

@@ -5,7 +5,6 @@ using UnityEngine;
 
 public class PlayerHUD : MonoBehaviour
 {
-    public static PlayerHUD instance = null;
 
     [SerializeField] HealthProgressBar healthProgressBar; /// Health
     [SerializeField] StaminaProgressBar staminaProgressBar; /// Health
@@ -13,11 +12,6 @@ public class PlayerHUD : MonoBehaviour
     [SerializeField] WeaponUI weaponUI; /// Weapon
 
     [SerializeField] CanvasGroup damagePanelGroup;
-
-    void Awake()
-    {
-        if (instance == null) instance = this;
-    }
 
     public void UpdateHealth(int currentHealth, int maxHealth)
     {

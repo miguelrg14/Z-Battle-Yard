@@ -8,6 +8,10 @@ public class ImpactEffects : MonoBehaviour
 {
     [SerializeField] SurfaceImpactTable surfaces;
 
+    SFXManager sfx;
+
+    void Awake() => sfx = SFXManager.For(this);
+
     /// <summary>A bullet hit: effect at the hit point, facing out of the surface, and the surface's sounds.</summary>
     public void Play(RaycastHit hit)
     {
@@ -21,7 +25,7 @@ public class ImpactEffects : MonoBehaviour
 
         foreach (AudioClip sound in surface.sounds)
             if (sound != null)
-                SFXManager.PlaySound_AudioMixer(sound, hit.point);
+                sfx.PlayAt(sound, hit.point);
     }
 
     /// <summary>A hit without a contact normal (melee): the surface's effects at <paramref name="position"/>, no sound.</summary>

@@ -1,17 +1,16 @@
-using System.Collections;
-using System.Collections.Generic;
 using UnityEngine;
 
+/// <summary>Plays the shots of the player's weapons on their own AudioSource (and mixer group).</summary>
+[RequireComponent(typeof(AudioSource))]
 public class GunSFXManager : MonoBehaviour
 {
-    static AudioSource sfxSource;
+    AudioSource sfxSource;
 
-    void Awake() => GetReferences();
+    void Awake() => sfxSource = GetComponent<AudioSource>();
 
-    public static void PlayGunSound(AudioClip clip) => sfxSource.PlayOneShot(clip);
-
-    void GetReferences()
+    public void PlayGunSound(AudioClip clip)
     {
-        sfxSource = GetComponent<AudioSource>();
+        if (clip != null)
+            sfxSource.PlayOneShot(clip);
     }
 }

@@ -67,15 +67,10 @@ public class GrenadeLogic : MonoBehaviour
 
     void Initialize()
     {
-        playerInput = GameInput.CreateControls(this); // Initialize Player input to use new input system
-        playerInput.Enable(); // Enable input system!
+        playerInput = GameInput.For(this); // Initialize Player input to use new input system
         playerInput.Weapon.Grenade.started += e => SpawnGrenade(); // Grenade
         playerInput.Weapon.Grenade.canceled += e => GrenadeThrowLogic(); // Grenade
 
         grenadesInInventoryText.text = grenadesInInventory.ToString();
-    }
-    void OnDisable()
-    {
-        playerInput.Disable();
     }
 }

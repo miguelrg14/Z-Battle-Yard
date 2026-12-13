@@ -254,6 +254,8 @@ namespace ZBattleYard.Tests.PlayMode
             int copies = EffectPool.CountOf(weapon.muzzleFlashParticles);
             Assert.Greater(copies, 0, "Firing must play the muzzle flash");
             Assert.Less(copies, fired, "Flashes must be reused, not one made per shot");
+            Assert.AreEqual(0, Object.FindObjectsByType<AudioSource>(FindObjectsInactive.Include).Count(a => a.name == "One shot audio"),
+                "World sounds must play on the pooled voices, not on a new object per sound (AudioSource.PlayClipAtPoint)");
 
             yield return new WaitForSeconds(1f);
             int playing = Object.FindObjectsByType<PooledEffect>(FindObjectsInactive.Exclude)
@@ -299,10 +301,11 @@ namespace ZBattleYard.Tests.PlayMode
             Assert.IsNotNull(lid, "The mystery box has no collider on the MysteryBox layer");
             game.SetMoney(box.price + 100);
 
-            game.InteractWith(lid);
+            yield return game.InteractWhenLookingAt(lid);
             int moneyAfterInteract = game.Money;
+            string lookedAt = GameDriver.WhatTheCameraLooksAt() + " | " + GameDriver.Describe(lid);
             yield return GameDriver.WaitUntil(() => box.IsOpen, 2f);
-            Assert.IsTrue(box.IsOpen, $"Paying must open the box (money right after interacting: {moneyAfterInteract}, now: {game.Money})");
+            Assert.IsTrue(box.IsOpen, $"Paying must open the box (money right after interacting: {moneyAfterInteract}, now: {game.Money}; the camera looked at {lookedAt}; lid enabled {lid.enabled}, trigger {lid.isTrigger})");
             Assert.AreEqual(100, game.Money, "Opening must charge the box price");
 
             yield return GameDriver.WaitUntil(() => box.OfferedWeapon != null, 10f);
@@ -311,7 +314,7 @@ namespace ZBattleYard.Tests.PlayMode
             if (game.Owns(offered))     // The shuffle is random: free the slot so the player can take it
                 game.Inventory.RemoveItem(game.Inventory.WeaponInInventoryIndex(offered));
 
-            game.InteractWith(lid);
+            yield return game.InteractWhenLookingAt(lid);
             yield return null;
             Assert.IsTrue(game.Owns(offered), "Interacting with the open box must give its weapon");
             Assert.AreEqual(100, game.Money, "Taking the weapon is free");

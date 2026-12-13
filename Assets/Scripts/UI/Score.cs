@@ -20,6 +20,7 @@ public class Score : MonoBehaviour
     [SerializeField] TextMeshProUGUI scoreText;
 
     [SerializeField] AudioClip buyClip;
+    SFXManager sfx;
 
     RunState run;
 
@@ -29,6 +30,7 @@ public class Score : MonoBehaviour
     {
         run = GameSession.FindRun(this);
         run.MoneyChanged += ShowMoney;
+        sfx = SFXManager.For(this);
     }
 
     void OnDestroy() => run.MoneyChanged -= ShowMoney;
@@ -68,7 +70,7 @@ public class Score : MonoBehaviour
     {
         if (!run.TrySpend(price))
             return false;
-        SFXManager.PlaySound_AudioMixer(buyClip, Camera.main.transform.position);
+        if (sfx != null) sfx.PlaySound(buyClip);
         return true;
     }
 }

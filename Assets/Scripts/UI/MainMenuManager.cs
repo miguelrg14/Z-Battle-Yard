@@ -38,7 +38,7 @@ public class MainMenuManager : MonoBehaviour
     {
         loadingScenePanel.SetActive(true);
         mainMenu.SetActive(false);
-        SceneManager.LoadSceneAsync(1);
+        SceneManager.LoadSceneAsync(SceneNames.FirstLevel);
     }
     public void Quit() => Application.Quit();
 }

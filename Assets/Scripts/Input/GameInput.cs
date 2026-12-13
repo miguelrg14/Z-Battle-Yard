@@ -1,68 +1,60 @@
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.InputSystem;
+using UnityEngine.SceneManagement;
 
 /// <summary>
-/// Creates <see cref="GameControls"/> instances and keeps their binding overrides in sync.
+/// The <see cref="GameControls"/> of each loaded scene, shared by every script in it.
 ///
-/// Every gameplay script owns its own <see cref="GameControls"/> instance, so a rebind done in
-/// the options menu has to reach all of them. This class tracks the live instances, applies
-/// the saved overrides to each new one and stores the overrides in <see cref="PlayerPrefs"/>
-/// so they survive scene changes and restarts.
+/// Every gameplay script used to create its own instance (15 in the game scene), each reading the devices and running
+/// its own copies of the actions, and a rebind in the options menu had to be copied to all of them. Now a scene has
+/// one instance: it is created enabled, with the saved binding overrides, the first time a script of that scene asks
+/// for it, and it is disposed when the scene unloads, which also drops every callback its scripts added.
 ///
-/// Each instance is registered with the component that owns it. When the owner is destroyed
-/// the controls are disabled and disposed here, so a script that forgets to do it in
-/// OnDisable/OnDestroy cannot leave enabled actions behind (the generated wrapper reports
-/// those as leaks when it is garbage collected).
+/// Scripts must not enable, disable or dispose it: that would turn off the input of every other script.
+/// It is per scene, not global, because on a restart the new scene starts before the old one is unloaded.
 /// </summary>
 public static class GameInput
 {
     public const string BindingOverridesKey = "inputBindingOverrides";
 
-    struct Entry
-    {
-        public UnityEngine.Object owner;
-        public GameControls controls;
-    }
-
-    static readonly List<Entry> liveControls = new List<Entry>();
+    static readonly Dictionary<Scene, GameControls> byScene = new Dictionary<Scene, GameControls>();
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
     static void ResetStatics()
     {
-        liveControls.Clear();
-        UnityEngine.SceneManagement.SceneManager.sceneUnloaded -= OnSceneUnloaded;
-        UnityEngine.SceneManagement.SceneManager.sceneUnloaded += OnSceneUnloaded;
+        byScene.Clear();
+        SceneManager.sceneUnloaded -= OnSceneUnloaded;
+        SceneManager.sceneUnloaded += OnSceneUnloaded;
     }
 
-    static void OnSceneUnloaded(UnityEngine.SceneManagement.Scene scene) => ReleaseDestroyedOwners();
-
-    /// <summary>Creates a new, enabled set of controls owned by <paramref name="owner"/>, with the saved binding overrides applied.</summary>
-    public static GameControls CreateControls(UnityEngine.Object owner)
+    /// <summary>The controls of the scene <paramref name="owner"/> is in.</summary>
+    public static GameControls For(Component owner)
     {
-        var controls = new GameControls();
+        Scene scene = owner.gameObject.scene;
+        if (byScene.TryGetValue(scene, out GameControls controls) && controls.asset != null)
+            return controls;
 
+        controls = new GameControls();
         string overrides = PlayerPrefs.GetString(BindingOverridesKey, string.Empty);
         if (!string.IsNullOrEmpty(overrides))
             controls.asset.LoadBindingOverridesFromJson(overrides);
-
-        ReleaseDestroyedOwners();
-        liveControls.Add(new Entry { owner = owner, controls = controls });
-
         controls.Enable();
+
+        byScene[scene] = controls;
         return controls;
     }
 
-    /// <summary>Saves the overrides of <paramref name="source"/> and copies them to every live instance.</summary>
+    /// <summary>Saves the overrides of <paramref name="source"/> and copies them to the controls of every other loaded scene.</summary>
     public static void SaveAndBroadcastOverrides(InputActionAsset source)
     {
         string overrides = source.SaveBindingOverridesAsJson();
         PlayerPrefs.SetString(BindingOverridesKey, overrides);
         PlayerPrefs.Save();
 
-        foreach (Entry entry in liveControls)
+        foreach (GameControls controls in byScene.Values)
         {
-            InputActionAsset asset = entry.controls.asset;
+            InputActionAsset asset = controls.asset;
             if (asset != null && asset != source)
             {
                 asset.RemoveAllBindingOverrides();
@@ -71,37 +63,30 @@ public static class GameInput
         }
     }
 
-    /// <summary>Removes every saved override and resets all live instances to the default bindings.</summary>
+    /// <summary>Removes every saved override and resets all loaded controls to the default bindings.</summary>
     public static void ResetOverrides()
     {
         PlayerPrefs.DeleteKey(BindingOverridesKey);
 
-        foreach (Entry entry in liveControls)
-        {
-            if (entry.controls.asset != null)
-                entry.controls.asset.RemoveAllBindingOverrides();
-        }
+        foreach (GameControls controls in byScene.Values)
+            if (controls.asset != null)
+                controls.asset.RemoveAllBindingOverrides();
     }
 
-    /// <summary>Disables and disposes the controls whose owner no longer exists.</summary>
-    public static void ReleaseDestroyedOwners()
+    static void OnSceneUnloaded(Scene scene)
     {
-        for (int i = liveControls.Count - 1; i >= 0; i--)
-        {
-            Entry entry = liveControls[i];
-            if (entry.owner != null)
-                continue;
+        if (!byScene.TryGetValue(scene, out GameControls controls))
+            return;
 
-            liveControls.RemoveAt(i);
-            InputActionAsset asset = entry.controls.asset;
-            if (asset == null)
-                continue;   // Already disposed by its owner
+        byScene.Remove(scene);
+        InputActionAsset asset = controls.asset;
+        if (asset == null)
+            return;
 
-            asset.Disable();
-            if (Application.isPlaying)
-                UnityEngine.Object.Destroy(asset);
-            else
-                UnityEngine.Object.DestroyImmediate(asset);
-        }
+        asset.Disable();
+        if (Application.isPlaying)
+            Object.Destroy(asset);
+        else
+            Object.DestroyImmediate(asset);
     }
 }

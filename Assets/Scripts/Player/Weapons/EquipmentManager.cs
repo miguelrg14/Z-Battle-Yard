@@ -134,8 +134,7 @@ public class EquipmentManager : MonoBehaviour
     }
     void InitVariables()
     {
-        playerInput = GameInput.CreateControls(this); // Initialize Player input to use new input system
-        playerInput.Enable();
+        playerInput = GameInput.For(this); // Initialize Player input to use new input system
 
         playerInput.Weapon.SwitchWeapon.performed += e => OnScroll(e.ReadValue<float>()); // Mouse Scroll Switching
         playerInput.Weapon.SwitchWeapon1.performed += e => SwitchToSlot(0);     // KeyDown 1
@@ -148,10 +147,5 @@ public class EquipmentManager : MonoBehaviour
     {
         if (scroll > 0f)        CycleWeapon(-1);   // Forward
         else if (scroll < 0f)   CycleWeapon(1);    // Backwards
-    }
-
-    void OnDisable()
-    {
-        playerInput.Disable();
     }
 }

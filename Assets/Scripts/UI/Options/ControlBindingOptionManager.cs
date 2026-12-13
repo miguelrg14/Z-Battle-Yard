@@ -57,7 +57,7 @@ public class ControlBindingOptionManager : MonoBehaviour
 
     void Awake()
     {
-        playerInput = GameInput.CreateControls(this);
+        playerInput = GameInput.For(this);
         sensitivityLabel = sensitivitySlider.GetComponentInChildren<TextMeshProUGUI>();
         CreateBindingSlots();
     }
@@ -71,8 +71,6 @@ public class ControlBindingOptionManager : MonoBehaviour
     void OnDestroy()
     {
         rebindingOperation?.Dispose();
-        playerInput?.Disable();
-        playerInput?.Dispose();
     }
 
     // Called by the sensitivity slider's OnValueChanged event

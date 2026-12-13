@@ -11,12 +11,14 @@ public class PowerUpManager : MonoBehaviour
     WeaponShooting shooting;
     EnemySpawner spawner;
     RunState run;
+    PlayerHUD hud;
 
     void Awake()
     {
         shooting = GetComponent<WeaponShooting>();
-        spawner = GetComponentInChildren<EnemySpawner>();
+        spawner = SceneLookup.Find<EnemySpawner>(this);
         run = GameSession.FindRun(this);
+        hud = GetComponent<PlayerHUD>();
     }
 
     void OnTriggerEnter(Collider other)
@@ -48,7 +50,7 @@ public class PowerUpManager : MonoBehaviour
 
     void Nuke()     // Wipes/Kills every zombie spawned in map instantly
     {
-        PlayerHUD.instance.UpdateScoreNukeAmount();
+        hud.UpdateScoreNukeAmount();
 
         // Copy the list: killed enemies can be removed from the spawner's list while we iterate
         foreach (CharacterStats enemy in spawner.enemyList.ToArray())

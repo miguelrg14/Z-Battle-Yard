@@ -169,8 +169,7 @@ public class WeaponSway : MonoBehaviour
 
     void Start()
     {
-        playerInput = GameInput.CreateControls(this);
-        if (!playerInput.asset.enabled) playerInput.Enable();
+        playerInput = GameInput.For(this);
 
         initialPosition = transform.localPosition;
         originRotation = transform.localRotation;

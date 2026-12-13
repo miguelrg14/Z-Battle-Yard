@@ -1,38 +1,18 @@
-using System.Collections;
-using System.Collections.Generic;
 using UnityEngine;
 
+/// <summary>Menu sounds, called by the buttons' event triggers.</summary>
+[RequireComponent(typeof(AudioSource))]
 public class UI_AudioManager : MonoBehaviour
 {
-    static AudioSource uiSource;
+    AudioSource uiSource;
 
     [SerializeField] AudioClip buttonHover_Sound;
     [SerializeField] AudioClip buttonPress_Sound;
     [SerializeField] AudioClip enterMenu_Sound;
 
-    void Awake() => GetReferences();
+    void Awake() => uiSource = GetComponent<AudioSource>();
 
-    public static void PlaySound(AudioClip clip)
-    {
-        uiSource.PlayOneShot(clip);
-    }
-
-    public void Play_EnterMenu_Sound()
-    {
-        uiSource.PlayOneShot(enterMenu_Sound);
-    }
-    public void Play_ButtonHover_Sound()
-    {
-        uiSource.PlayOneShot(buttonHover_Sound);
-    }
-    public void Play_ButtonPress_Sound()
-    {
-        uiSource.PlayOneShot(buttonPress_Sound);
-    }
-    public static void PlayButtonSound(AudioClip clip) => uiSource.PlayOneShot(clip);
-
-    void GetReferences()
-    {
-        uiSource = GetComponent<AudioSource>();
-    }
+    public void Play_EnterMenu_Sound()   => uiSource.PlayOneShot(enterMenu_Sound);
+    public void Play_ButtonHover_Sound() => uiSource.PlayOneShot(buttonHover_Sound);
+    public void Play_ButtonPress_Sound() => uiSource.PlayOneShot(buttonPress_Sound);
 }

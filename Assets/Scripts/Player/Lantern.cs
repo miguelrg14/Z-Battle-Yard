@@ -12,22 +12,19 @@ public class Lantern : MonoBehaviour
 
     void Awake()
     {
-        playerInput = GameInput.CreateControls(this);
+        playerInput = GameInput.For(this);
         playerInput.OnFoot.Lantern.performed += OnLanternPressed;
 
         gameObject.SetActive(false);    // Start the game with the lantern off
     }
 
-    // The input stays enabled while the lantern is hidden. Disabling it in OnDisable (as before)
-    // meant the lantern could never be switched on again.
+    // The scene's controls outlive the lantern (and stay on while it is hidden): remove only this callback
     void OnDestroy()
     {
         if (playerInput == null)
             return;
 
         playerInput.OnFoot.Lantern.performed -= OnLanternPressed;
-        playerInput.Disable();
-        playerInput.Dispose();
     }
 
     void OnLanternPressed(InputAction.CallbackContext context) => ToggleLantern();

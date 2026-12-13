@@ -6,6 +6,7 @@ using ZBattleYard.Core;
 public class GrenadeExplosion : MonoBehaviour
 {
     RunState run;   // Insta-Kill of this match
+    SFXManager sfx;
 
     [Header("Grenade")]
     public float grenadeDelay = 3f;
@@ -66,7 +67,7 @@ public class GrenadeExplosion : MonoBehaviour
             }
         }
         Destroy(gameObject);
-        SFXManager.PlaySound_AudioMixer(explosionSound, gameObject.transform.position, volumeMultiplier);
+        if (sfx != null) sfx.PlayAt(explosionSound, transform.position, volumeMultiplier);
     }
     void Damage(Collider hit, HashSet<CharacterStats> damaged)
     {
@@ -96,11 +97,11 @@ public class GrenadeExplosion : MonoBehaviour
         }
     }
 
-
     void Initialize()
     {
         grenadeCountdown = grenadeDelay;
         run = GameSession.FindRun(this);     // Once per grenade
+        sfx = SFXManager.For(this);
         shootingAvoidLayers = ~shootingAvoidLayers; // Layermask (to avoid "Player" layermask)
     }
 }

@@ -8,6 +8,7 @@ public class WeaponShooting : MonoBehaviour
 {
     #region - Variables -
     [SerializeField] SFXManager sfxManager;
+    GunSFXManager gunSfx;
     ImpactEffects impacts;
     Camera cam;
     Inventory inventory;
@@ -109,7 +110,7 @@ public class WeaponShooting : MonoBehaviour
     {
         Ray ray = cam.ScreenPointToRay(new Vector3(Screen.width / 2, Screen.height / 2));
         RaycastHit hit;
-        GunSFXManager.PlayGunSound(currentWeapon.shotSound);
+        gunSfx.PlayGunSound(currentWeapon.shotSound);
         // One reactive kick for the camera and the weapon model, so both move as one
         float recoilStrength = cameraRecoil.RecoilFire(currentWeapon);
         WeaponSway.NotifyFired(recoilStrength);
@@ -170,7 +171,7 @@ public class WeaponShooting : MonoBehaviour
             if (enemyStats.IsDead())
                 return;
             
-            PlayerHUD.instance.UpdateScoreHeadHitAmount();
+            hud.UpdateScoreHeadHitAmount();
 
             if (run.Has(RunStat.InstaKill))             // Insta-Kill power-up
             {
@@ -189,7 +190,7 @@ public class WeaponShooting : MonoBehaviour
             if (enemyStats.IsDead())
                 return;
 
-            PlayerHUD.instance.UpdateScoreHitAmount();
+            hud.UpdateScoreHitAmount();
 
             if (run.Has(RunStat.InstaKill))             // Insta-Kill power-up
             {
@@ -315,13 +316,13 @@ public class WeaponShooting : MonoBehaviour
         stats = GetComponent<PlayerStats>();
         uiManager = GetComponentInChildren<UIManager>();
         run = GameSession.FindRun(this);
-        statsManager = GetComponentInChildren<StatsManager>();
+        statsManager = SceneLookup.Find<StatsManager>(this);
+        gunSfx = SceneLookup.Find<GunSFXManager>(this);
         melee = GetComponentInChildren<Melee>();
     }
     void Initialize()
     {
-        playerInput = GameInput.CreateControls(this); // Initialize Player input to use new input system
-        if (!playerInput.asset.enabled) playerInput.Enable(); // Enable input system!
+        playerInput = GameInput.For(this); // Initialize Player input to use new input system
 
         playerInput.Weapon.Fire1Pressed.performed += e => StartShooting();     // Shoot
         playerInput.Weapon.Fire1Pressed.canceled += e => StopShooting();     // Shoot
@@ -333,13 +334,8 @@ public class WeaponShooting : MonoBehaviour
         zombieHitboxLayers = LayerMask.GetMask("EnemyBody", "EnemyHead");
         canPlay_EmptyMagSound = true;
     }
-    void OnDisable()
-    {
-        playerInput.Disable();
-    }
 
     public void InitAmmo(int slot, Weapon weapon) => SetAmmo(slot, new AmmoState(weapon.magazineSize, weapon.storedAmmo));
 
     #endregion
-
 }

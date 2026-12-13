@@ -72363,6 +72363,7 @@ Transform:
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 1209158235560462736}
+  - {fileID: 2079150555198164578}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &2098949387 stripped
@@ -77019,7 +77020,7 @@ Transform:
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
-  m_Father: {fileID: 4722948243280388312}
+  m_Father: {fileID: 2094914464}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!114 &2100443746934856116
 MonoBehaviour:
@@ -78116,9 +78117,9 @@ GameObject:
   - component: {fileID: 4068042563899760320}
   - component: {fileID: 5232856676511607855}
   - component: {fileID: 7351002090000000001}
-  m_Layer: 5
+  m_Layer: 0
   m_Name: GameManager
-  m_TagString: Enemy
+  m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
@@ -81021,7 +81022,6 @@ GameObject:
   - component: {fileID: 7967781231111899985}
   - component: {fileID: 1714343509684894910}
   - component: {fileID: 6302603555061487672}
-  - component: {fileID: 4985636379326536453}
   - component: {fileID: 4142538999291388612}
   - component: {fileID: 4390474821048664179}
   - component: {fileID: 4171784892636396597}
@@ -81515,7 +81515,6 @@ Transform:
   m_Children:
   - {fileID: 2779124233778838884}
   - {fileID: 8864421120906937624}
-  - {fileID: 2079150555198164578}
   - {fileID: 1491039350073162304}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
@@ -81821,18 +81820,6 @@ RectTransform:
   m_AnchoredPosition: {x: 0, y: 0}
   m_SizeDelta: {x: 400, y: 100}
   m_Pivot: {x: 0.5, y: 0.5}
---- !u!114 &4985636379326536453
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 4343279887057779456}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: d8eaa0a0e61f7c8419a75a3e10e0a6aa, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
 --- !u!224 &4992346807165544130
 RectTransform:
   m_ObjectHideFlags: 0

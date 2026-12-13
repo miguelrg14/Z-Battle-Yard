@@ -166,8 +166,7 @@ public class MovementController : MonoBehaviour
     }
     void Initialize()
     {
-        playerInput = GameInput.CreateControls(this); // Initialize Player input to use new input system
-        if (!playerInput.asset.enabled) playerInput.Enable(); // Enable input system!
+        playerInput = GameInput.For(this); // Initialize Player input to use new input system
 
         playerInput.OnFoot.Jump.performed += e => JumpAction();   // Jump
         playerInput.OnFoot.Sprint.performed += e => ToggleSprint(); // Sprint
@@ -175,13 +174,5 @@ public class MovementController : MonoBehaviour
         playerInput.OnFoot.Movement.performed += e => inputWASD = e.ReadValue<Vector2>(); // Movement
 
         moveSpeed = walkSpeed;
-    }
-    void OnDestroy()
-    {
-        playerInput.Disable(); // Enable input system!
-    }
-    void OnDisable()
-    {
-        playerInput.Disable(); // Enable input system!
     }
 }

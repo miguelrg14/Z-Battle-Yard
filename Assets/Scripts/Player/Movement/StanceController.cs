@@ -200,15 +200,9 @@ public class StanceController : MonoBehaviour
 
     void InitVariables()
     {
-        playerInput = GameInput.CreateControls(this); // Initialize Player input to use new input system
-        playerInput.Enable(); // Enable input system!
+        playerInput = GameInput.For(this); // Initialize Player input to use new input system
 
         playerInput.OnFoot.Crouch.performed += e => Crouch();   // Crouch
         playerInput.OnFoot.Prone.performed += e => Prone(); // Prone
-    }
-
-    void OnDisable()
-    {
-        playerInput.Disable();
     }
 }

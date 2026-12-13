@@ -9,6 +9,7 @@ public class ZombieStats : CharacterStats
     Animator animator;
     ZombieController zombieController;
     NavMeshAgent agent = null;
+    PlayerHUD hud;      // Of this scene: the old static instance could still be the last match's HUD after a restart
 
     [SerializeField] int damage = 40;
     public float attackSpeed = 0.65f;
@@ -83,7 +84,7 @@ public class ZombieStats : CharacterStats
     public override void Die()
     {
         base.Die();
-        PlayerHUD.instance.UpdateScoreKillAmount();
+        hud.UpdateScoreKillAmount();
         DropPowerUp();
 
         animator.enabled = false;   // Ragdoll takes over
@@ -167,6 +168,7 @@ public class ZombieStats : CharacterStats
         animator = GetComponent<Animator>();
         zombieController = GetComponent<ZombieController>();
         agent = GetComponent<NavMeshAgent>();
+        hud = SceneLookup.Find<PlayerHUD>(this);
 
         ragdollBodies = GetComponentsInChildren<Rigidbody>(true);
         ragdollDetectionModes = new CollisionDetectionMode[ragdollBodies.Length];

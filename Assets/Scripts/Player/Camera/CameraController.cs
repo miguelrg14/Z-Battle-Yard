@@ -101,15 +101,9 @@ public class CameraController : MonoBehaviour
     }
     void InitializeVariables()
     {
-        playerInput = GameInput.CreateControls(this); // Initialize Player input to use new input system
-        if (!playerInput.asset.enabled) playerInput.Enable(); // Enable input system!
+        playerInput = GameInput.For(this); // Initialize Player input to use new input system
 
         Locked = false;
         LockCursor();
-    }
-
-    void OnDisable()
-    {
-        playerInput.Disable();
     }
 }

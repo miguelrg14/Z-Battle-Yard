@@ -61,12 +61,11 @@ public class StatsManager : MonoBehaviour
 
     void GetReferences()
     {
-        playerInput = GameInput.CreateControls(this); // Initialize Player input to use new input system
-        playerInput.Enable(); // Enable input system!
+        playerInput = GameInput.For(this); // Initialize Player input to use new input system
         playerInput.OnFoot.SeeStats.performed += e => ActivateStatsUI();   // Hold to show stats
         playerInput.OnFoot.SeeStats.canceled += e => DeactivateStatsUI();   // Release to hide stats
 
-        enemySpawner = GetComponent<EnemySpawner>();
+        enemySpawner = SceneLookup.Find<EnemySpawner>(this);
         run = GameSession.FindRun(this);
         run.StatsChanged += UpdateTabbingStats;
     }
@@ -74,11 +73,6 @@ public class StatsManager : MonoBehaviour
     void InitializeVariables()
     {
         tabCanvasGroup.alpha = 0;
-    }
-
-    void OnDisable()
-    {
-        playerInput.Disable();
     }
 
     void OnDestroy() => run.StatsChanged -= UpdateTabbingStats;

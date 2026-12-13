@@ -101,8 +101,7 @@ public class HeadMovement : CameraEffect
     }
     void Start()
     {
-        playerInput = GameInput.CreateControls(this);
-        playerInput.Enable();
+        playerInput = GameInput.For(this);
 
         baseFieldOfView = GameSettings.FieldOfView;    // Cached: it used to read PlayerPrefs every frame
         camFOV.fieldOfView = baseFieldOfView;
@@ -305,7 +304,5 @@ public class HeadMovement : CameraEffect
     {
         base.OnDisable();
         GameSettings.FieldOfViewChanged -= OnFieldOfViewChanged;
-        if (playerInput != null)
-            playerInput.Disable();
     }
 }

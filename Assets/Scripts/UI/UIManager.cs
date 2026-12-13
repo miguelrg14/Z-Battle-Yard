@@ -90,9 +90,9 @@ public class UIManager : MonoBehaviour
     {
         pauseCanvas.SetActive(false);
         loadingScreenPanel.SetActive(true);
-        playerInput.Disable(); 
+        GameInput.For(this).Disable();      // No input to this match while the next one loads
         playerObject.SetActive(false);
-        SceneManager.LoadSceneAsync(1);
+        SceneManager.LoadSceneAsync(gameObject.scene.name);   // This level again
         Time.timeScale = 1f;
         playerObject.SetActive(true);
     }
@@ -100,9 +100,9 @@ public class UIManager : MonoBehaviour
     {
         pauseCanvas.SetActive(false);
         loadingScreenPanel.SetActive(true);
-        playerInput.Disable(); 
+        GameInput.For(this).Disable();
         playerObject.SetActive(false);
-        SceneManager.LoadSceneAsync(0);
+        SceneManager.LoadSceneAsync(SceneNames.MainMenu);
         Time.timeScale = 1f;
         playerObject.SetActive(true);
     }
@@ -115,15 +115,10 @@ public class UIManager : MonoBehaviour
     }
     void InitializeVariables()
     {
-        playerInput = GameInput.CreateControls(this); // Initialize Player input to use new input system
-        playerInput.Enable(); // Enable input system!
+        playerInput = GameInput.For(this); // Initialize Player input to use new input system
         playerInput.OnFoot.Menu.performed += e => ActivateIngameMenu();   // Pause menu
 
         playerObject = gameObject;
         SetActiveHud(true);
-    }
-    void OnDisable()
-    {
-        playerInput.Disable();
     }
 }
