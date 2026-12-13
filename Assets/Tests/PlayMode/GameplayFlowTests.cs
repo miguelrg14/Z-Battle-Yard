@@ -236,6 +236,58 @@ namespace ZBattleYard.Tests.PlayMode
             Assert.AreEqual(0, game.Run.Kills);
         }
 
+        [UnityTest]
+        public IEnumerator Firing_ReusesMuzzleFlashes_InsteadOfLeavingOnePerShot()
+        {
+            yield return GameDriver.StartGame(game);
+
+            Weapon weapon = game.EquippedWeapon;
+            Assume.That(weapon.muzzleFlashParticles, Is.Not.Null);
+            int magazine = game.MagazineAmmo;
+
+            game.HoldFire();
+            yield return GameDriver.WaitUntil(() => game.MagazineAmmo == 0, 10f);
+            game.ReleaseFire();
+            int fired = magazine - game.MagazineAmmo;
+            Assume.That(fired, Is.GreaterThanOrEqualTo(10), "Too few shots to see the pool at work");
+
+            int copies = EffectPool.CountOf(weapon.muzzleFlashParticles);
+            Assert.Greater(copies, 0, "Firing must play the muzzle flash");
+            Assert.Less(copies, fired, "Flashes must be reused, not one made per shot");
+
+            yield return new WaitForSeconds(1f);
+            int playing = Object.FindObjectsByType<PooledEffect>(FindObjectsInactive.Exclude)
+                .Count(e => e.name.StartsWith(weapon.muzzleFlashParticles.name));
+            Assert.AreEqual(0, playing, "Flashes must go back to the pool when they end");
+        }
+
+        [UnityTest]
+        public IEnumerator ExtraSlot_KeepsItsOwnAmmo()
+        {
+            yield return GameDriver.StartGame(game);
+
+            WeaponBuy wallWeapon = Object.FindAnyObjectByType<WeaponBuy>();
+            Assume.That(game.Owns(wallWeapon.weapon), Is.False);
+
+            game.Inventory.SetCapacity(game.Inventory.weapons.Length + 1);
+            int slot = game.Inventory.AddItem(wallWeapon.weapon);
+            int[] othersBefore = Enumerable.Range(0, game.Inventory.weapons.Length)
+                .Select(s => game.Shooting.ReturnCurrentAmmo(s)).ToArray();
+            game.Equipment.EquipSlot(slot);
+            yield return new WaitForSeconds(0.5f);
+            Assume.That(game.Equipment.currentlyEquippedWeapon, Is.EqualTo(slot));
+            Assert.AreEqual(wallWeapon.weapon.magazineSize, game.MagazineAmmo, "A new weapon comes with a full magazine");
+
+            game.HoldFire();
+            yield return GameDriver.WaitUntil(() => game.MagazineAmmo < wallWeapon.weapon.magazineSize, 3f);
+            game.ReleaseFire();
+
+            Assert.Less(game.Shooting.ReturnCurrentAmmo(slot), wallWeapon.weapon.magazineSize, "Firing uses the ammo of the new slot");
+            for (int s = 0; s < othersBefore.Length; s++)
+                if (s != slot)
+                    Assert.AreEqual(othersBefore[s], game.Shooting.ReturnCurrentAmmo(s), $"Slot {s} must keep its ammo");
+        }
+
         static bool IsAliveZombie(CharacterStats enemy) => enemy is ZombieStats zombie && zombie != null && !zombie.IsDead();
 
         /// <summary>Drops a power-up of <paramref name="type"/> on the player, as a killed zombie would.</summary>

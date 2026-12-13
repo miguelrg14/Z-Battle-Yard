@@ -74567,7 +74567,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 2e203eb59b5d4654098401e2782aa1cf, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  weaponDecals: {fileID: 5497063626675350132}
+  impacts: {fileID: 5497063626675350132}
   damage: 150
   impactForce: 30
   batRadius: 1
@@ -88255,43 +88255,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: dcb4909fa9acedb4b9b200b50e2eb698, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  impactUntagged: {fileID: 100002, guid: 99c73c92ac40473459640b165473206f, type: 3}
-  impactEnemyFrontSplash: {fileID: 3024443650480115651, guid: f8bb6892c586ce94aab949d0957ef800, type: 3}
-  impactEnemyBackSplash: {fileID: 2833290826802674939, guid: 25674a45185be5d49a60de2bb5e659f9, type: 3}
-  impactDirt: {fileID: 100002, guid: 56bfc2f4b4a0c534c8ef3d0fd1124c44, type: 3}
-  impactConcrete: {fileID: 100002, guid: 957385c45b877e645a128e11a3efb2f9, type: 3}
-  impactSand: {fileID: 100002, guid: fc7f8379080d0a844ad699b91bfd56f0, type: 3}
-  impactMetal: {fileID: 100002, guid: 00fedc70b62a31e448e8ccc298257b56, type: 3}
-  impactWood: {fileID: 100002, guid: ac1aa04288fad804ba1cd769f4377aaf, type: 3}
-  impactGlass: {fileID: 1490332306110941703, guid: b7842c3e1564e17498f45293bf79d7ed, type: 3}
-  impactPlaster: {fileID: 0}
-  impactPlastic: {fileID: 0}
-  impactPaper: {fileID: 0}
-  impactWater: {fileID: 7052377678827354823, guid: ae27163e6d610c7458143bb79ed1ceea, type: 3}
-  impactMud: {fileID: 0}
-  impactStone: {fileID: 0}
-  impactBrick: {fileID: 0}
-  impactFoliage: {fileID: 5717660668059520203, guid: a52275bdbfe5a634ab743a451ce22ec8, type: 3}
-  impactCloth: {fileID: 1819744215769207156, guid: 21928365b949e5d42bbdb7cff2170447, type: 3}
-  untagged_Sound: {fileID: 8300000, guid: fd5bef658f9160d4ba494f71f1cbfe3f, type: 3}
-  flesh_Sound: {fileID: 8300000, guid: 1570ea4bb991c974192296ea3a88178e, type: 3}
-  headshot_Sound: {fileID: 8300000, guid: 9bb9cd963217a2142a1e5acfee5f274d, type: 3}
-  skullImpact_Sound: {fileID: 8300000, guid: 1dd0361f731f5dd439c87523a16a38d1, type: 3}
-  dirt_Sound: {fileID: 8300000, guid: d162c6ab3459f934380b20bc00e54dfe, type: 3}
-  concrete_Sound: {fileID: 8300000, guid: fd5bef658f9160d4ba494f71f1cbfe3f, type: 3}
-  sand_Sound: {fileID: 8300000, guid: 00376906df6dede42824635fb91f32c4, type: 3}
-  metal_Sound: {fileID: 8300000, guid: 88952be33d51f7f4c804a2944484f981, type: 3}
-  wood_Sound: {fileID: 8300000, guid: aaae99de2faf24d4cb789d6c7e44053e, type: 3}
-  glass_Sound: {fileID: 8300000, guid: fd0cd30c22aac7549b3c1e3a6da1ca7c, type: 3}
-  plaster_Sound: {fileID: 0}
-  plastic_Sound: {fileID: 0}
-  paper_Sound: {fileID: 0}
-  water_Sound: {fileID: 8300000, guid: f043dc00e59440e4bb0cf7381cf97d71, type: 3}
-  mud_Sound: {fileID: 0}
-  stone_Sound: {fileID: 0}
-  brick_Sound: {fileID: 8300000, guid: f8417b16d6a6d85458b83fc6dbb22404, type: 3}
-  foliage_Sound: {fileID: 8300000, guid: d162c6ab3459f934380b20bc00e54dfe, type: 3}
-  cloth_Sound: {fileID: 8300000, guid: 00376906df6dede42824635fb91f32c4, type: 3}
+  surfaces: {fileID: 11400000, guid: 3511da902e6f35fe4991f16763ad9018, type: 2}
 --- !u!114 &5499093171752708151
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -96500,15 +96464,6 @@ MonoBehaviour:
     m_Bits: 3577920
   canShoot: 1
   canReload: 1
-  primaryCurrentAmmo: 0
-  primaryCurrentAmmoStorage: 0
-  primaryMagazineIsEmpty: 0
-  secondaryCurrentAmmo: 0
-  secondaryCurrentAmmoStorage: 0
-  secondaryMagazineIsEmpty: 0
-  tertiaryCurrentAmmo: 0
-  tertiaryCurrentAmmoStorage: 0
-  tertiaryMagazineIsEmpty: 0
   dataPosition: {fileID: 11400000, guid: 36581848a67059f45b819b4a68006654, type: 2}
   dataRotation: {fileID: 11400000, guid: 1d42a3197b254234a80c58fa400b69c9, type: 2}
   impactForce: 30

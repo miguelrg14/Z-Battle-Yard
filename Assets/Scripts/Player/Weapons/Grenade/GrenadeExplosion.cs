@@ -5,7 +5,6 @@ using ZBattleYard.Core;
 
 public class GrenadeExplosion : MonoBehaviour
 {
-    WeaponDecals weaponDecals;
     RunState run;   // Insta-Kill of this match
 
     [Header("Grenade")]
@@ -13,6 +12,8 @@ public class GrenadeExplosion : MonoBehaviour
     private float grenadeCountdown;
     bool hasExploded = false;
     public GameObject explosionEffect;
+    [Tooltip("Seconds before the explosion effect goes back to the pool (its longest particle system is 5.5 s).")]
+    [SerializeField] float explosionEffectLifetime = 6f;
     public float explosionRadius = 5f;
     public float explosionForce = 700f;
     public int grenadeCount;
@@ -38,7 +39,7 @@ public class GrenadeExplosion : MonoBehaviour
     }
     void Explode()
     {
-        Instantiate(explosionEffect, transform.position, transform.rotation);
+        EffectPool.Spawn(explosionEffect, transform.position, transform.rotation, null, explosionEffectLifetime);
 
         /// For destructible objects
         Collider[] collidersToDestroy = Physics.OverlapSphere(transform.position, explosionRadius); // Get all the nearby objects
@@ -95,87 +96,6 @@ public class GrenadeExplosion : MonoBehaviour
         }
     }
 
-    void Decals(Collider hit)
-    {
-        if (hit.transform.tag == "Untagged")
-        {
-            GameObject impactGO = Instantiate(weaponDecals.impactUntagged, new Vector3(hit.transform.position.x, transform.position.y, transform.position.z), hit.transform.rotation);
-            Destroy(impactGO, 1f);
-        }
-        if (hit.transform.tag == "Enemy")
-        {
-            GameObject impactGO = Instantiate(weaponDecals.impactEnemyFrontSplash, new Vector3(hit.transform.position.x, transform.position.y, transform.position.z), hit.transform.rotation); // front blood
-            GameObject impactGO2 = Instantiate(weaponDecals.impactEnemyBackSplash, new Vector3(hit.transform.position.x, transform.position.y, transform.position.z), hit.transform.rotation); // Back blood
-            Destroy(impactGO, 1f);
-            Destroy(impactGO2, 2f);
-        }
-        if (hit.transform.tag == "Wood")
-        {
-            GameObject impactGO = Instantiate(weaponDecals.impactWood, new Vector3(hit.transform.position.x, transform.position.y, transform.position.z), hit.transform.rotation);
-            Destroy(impactGO, 1f);
-        }
-        if (hit.transform.tag == "Sand")
-        {
-            GameObject impactGO = Instantiate(weaponDecals.impactSand, new Vector3(hit.transform.position.x, transform.position.y, transform.position.z), hit.transform.rotation);
-            Destroy(impactGO, 1f);
-        }
-        if (hit.transform.tag == "Metal")
-        {
-            GameObject impactGO = Instantiate(weaponDecals.impactMetal, new Vector3(hit.transform.position.x, transform.position.y, transform.position.z), hit.transform.rotation);
-            Destroy(impactGO, 1f);
-        }
-        if (hit.transform.tag == "Dirt")
-        {
-            GameObject impactGO = Instantiate(weaponDecals.impactDirt, new Vector3(hit.transform.position.x, transform.position.y, transform.position.z), hit.transform.rotation);
-            Destroy(impactGO, 1f);
-        }
-        if (hit.transform.tag == "Concrete")
-        {
-            GameObject impactGO = Instantiate(weaponDecals.impactConcrete, new Vector3(hit.transform.position.x, transform.position.y, transform.position.z), hit.transform.rotation);
-            Destroy(impactGO, 1f);
-        }
-        // Extras...
-        if (hit.transform.tag == "Glass")
-        {
-            GameObject impactGO = Instantiate(weaponDecals.impactGlass, new Vector3(hit.transform.position.x, transform.position.y, transform.position.z), hit.transform.rotation);
-            Destroy(impactGO, 1f);
-        }
-        if (hit.transform.tag == "Plaster")
-        {
-            GameObject impactGO = Instantiate(weaponDecals.impactPlaster, new Vector3(hit.transform.position.x, transform.position.y, transform.position.z), hit.transform.rotation);
-            Destroy(impactGO, 1f);
-        }
-        if (hit.transform.tag == "Plastic")
-        {
-            GameObject impactGO = Instantiate(weaponDecals.impactPlastic, new Vector3(hit.transform.position.x, transform.position.y, transform.position.z), hit.transform.rotation);
-            Destroy(impactGO, 1f);
-        }
-        if (hit.transform.tag == "Paper")
-        {
-            GameObject impactGO = Instantiate(weaponDecals.impactPaper, new Vector3(hit.transform.position.x, transform.position.y, transform.position.z), hit.transform.rotation);
-            Destroy(impactGO, 1f);
-        }
-        if (hit.transform.tag == "Water")
-        {
-            GameObject impactGO = Instantiate(weaponDecals.impactWater, new Vector3(hit.transform.position.x, transform.position.y, transform.position.z), hit.transform.rotation);
-            Destroy(impactGO, 1f);
-        }
-        if (hit.transform.tag == "Mud")
-        {
-            GameObject impactGO = Instantiate(weaponDecals.impactMud, new Vector3(hit.transform.position.x, transform.position.y, transform.position.z), hit.transform.rotation);
-            Destroy(impactGO, 1f);
-        }
-        if (hit.transform.tag == "Stone")
-        {
-            GameObject impactGO = Instantiate(weaponDecals.impactStone, new Vector3(hit.transform.position.x, transform.position.y, transform.position.z), hit.transform.rotation);
-            Destroy(impactGO, 1f);
-        }
-        if (hit.transform.tag == "Brick")
-        {
-            GameObject impactGO = Instantiate(weaponDecals.impactBrick, new Vector3(hit.transform.position.x, transform.position.y, transform.position.z), hit.transform.rotation);
-            Destroy(impactGO, 1f);
-        }
-    }
 
     void Initialize()
     {

@@ -146,7 +146,7 @@ public class PlayerPickup : MonoBehaviour
             int alreadyWeaponIndex =  inventory.WeaponInInventoryIndex(newItem);
             if (score.CanAfford(ammoPrice)) // Buy Ammo
             {
-                if((shooting.ReturnCurrentAmmo(inventory.WeaponInInventoryIndex(newItem)) != newItem.magazineSize) || (shooting.ReturnStorageAmmo(inventory.WeaponInInventoryIndex(newItem)) != newItem.storedAmmo))
+                if (!shooting.WeaponHasMaxAmmo(alreadyWeaponIndex))
                 {
                     // (A line here wrote storedAmmo into the Weapon ScriptableObject; it was the same asset, so it did nothing,
                     // but writing to assets at runtime changes them for good in the Editor)

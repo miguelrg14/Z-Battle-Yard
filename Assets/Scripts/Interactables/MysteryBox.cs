@@ -34,8 +34,6 @@ public class MysteryBox : MonoBehaviour
     [SerializeField] private Collider boxCollider;
     [SerializeField] private Collider allowPickupCollider;
 
-    WeaponDecals weaponDecals;
-
     void Start()
     {
         controller = GetComponentsInChildren<Animator>()[0];

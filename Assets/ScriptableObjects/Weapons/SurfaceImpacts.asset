@@ -1,0 +1,137 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a7c0fdba98dc8da542946eb73ff36eec, type: 3}
+  m_Name: SurfaceImpacts
+  m_EditorClassIdentifier: 
+  surfaces:
+  - name: Default
+    layers:
+      serializedVersion: 2
+      m_Bits: 1
+    impact: {fileID: 100002, guid: 99c73c92ac40473459640b165473206f, type: 3}
+    impactLifetime: 0
+    exitImpact: {fileID: 0}
+    exitLifetime: 0
+    stickToSurface: 1
+    sounds:
+    - {fileID: 8300000, guid: fd5bef658f9160d4ba494f71f1cbfe3f, type: 3}
+  - name: Flesh
+    layers:
+      serializedVersion: 2
+      m_Bits: 128
+    impact: {fileID: 3024443650480115651, guid: f8bb6892c586ce94aab949d0957ef800, type: 3}
+    impactLifetime: 1
+    exitImpact: {fileID: 2833290826802674939, guid: 25674a45185be5d49a60de2bb5e659f9, type: 3}
+    exitLifetime: 2
+    stickToSurface: 0
+    sounds:
+    - {fileID: 8300000, guid: 1570ea4bb991c974192296ea3a88178e, type: 3}
+  - name: Head
+    layers:
+      serializedVersion: 2
+      m_Bits: 524288
+    impact: {fileID: 3024443650480115651, guid: f8bb6892c586ce94aab949d0957ef800, type: 3}
+    impactLifetime: 1
+    exitImpact: {fileID: 2833290826802674939, guid: 25674a45185be5d49a60de2bb5e659f9, type: 3}
+    exitLifetime: 2
+    stickToSurface: 0
+    sounds:
+    - {fileID: 8300000, guid: 9bb9cd963217a2142a1e5acfee5f274d, type: 3}
+    - {fileID: 8300000, guid: 1dd0361f731f5dd439c87523a16a38d1, type: 3}
+  - name: Wood
+    layers:
+      serializedVersion: 2
+      m_Bits: 536870912
+    impact: {fileID: 100002, guid: ac1aa04288fad804ba1cd769f4377aaf, type: 3}
+    impactLifetime: 0
+    exitImpact: {fileID: 0}
+    exitLifetime: 0
+    stickToSurface: 1
+    sounds:
+    - {fileID: 8300000, guid: aaae99de2faf24d4cb789d6c7e44053e, type: 3}
+  - name: Metal
+    layers:
+      serializedVersion: 2
+      m_Bits: 67108864
+    impact: {fileID: 100002, guid: 00fedc70b62a31e448e8ccc298257b56, type: 3}
+    impactLifetime: 0
+    exitImpact: {fileID: 0}
+    exitLifetime: 0
+    stickToSurface: 1
+    sounds:
+    - {fileID: 8300000, guid: 88952be33d51f7f4c804a2944484f981, type: 3}
+  - name: Dirt
+    layers:
+      serializedVersion: 2
+      m_Bits: 16777216
+    impact: {fileID: 100002, guid: 56bfc2f4b4a0c534c8ef3d0fd1124c44, type: 3}
+    impactLifetime: 0
+    exitImpact: {fileID: 0}
+    exitLifetime: 0
+    stickToSurface: 1
+    sounds:
+    - {fileID: 8300000, guid: d162c6ab3459f934380b20bc00e54dfe, type: 3}
+  - name: Concrete
+    layers:
+      serializedVersion: 2
+      m_Bits: 512
+    impact: {fileID: 100002, guid: 957385c45b877e645a128e11a3efb2f9, type: 3}
+    impactLifetime: 0
+    exitImpact: {fileID: 0}
+    exitLifetime: 0
+    stickToSurface: 1
+    sounds:
+    - {fileID: 8300000, guid: fd5bef658f9160d4ba494f71f1cbfe3f, type: 3}
+  - name: Glass
+    layers:
+      serializedVersion: 2
+      m_Bits: 268435456
+    impact: {fileID: 1490332306110941703, guid: b7842c3e1564e17498f45293bf79d7ed, type: 3}
+    impactLifetime: 0
+    exitImpact: {fileID: 0}
+    exitLifetime: 0
+    stickToSurface: 1
+    sounds:
+    - {fileID: 8300000, guid: fd0cd30c22aac7549b3c1e3a6da1ca7c, type: 3}
+  - name: Water
+    layers:
+      serializedVersion: 2
+      m_Bits: 1073741840
+    impact: {fileID: 7052377678827354823, guid: ae27163e6d610c7458143bb79ed1ceea, type: 3}
+    impactLifetime: 0
+    exitImpact: {fileID: 0}
+    exitLifetime: 0
+    stickToSurface: 1
+    sounds:
+    - {fileID: 8300000, guid: f043dc00e59440e4bb0cf7381cf97d71, type: 3}
+  - name: Foliage
+    layers:
+      serializedVersion: 2
+      m_Bits: 33554432
+    impact: {fileID: 5717660668059520203, guid: a52275bdbfe5a634ab743a451ce22ec8, type: 3}
+    impactLifetime: 0
+    exitImpact: {fileID: 0}
+    exitLifetime: 0
+    stickToSurface: 1
+    sounds:
+    - {fileID: 8300000, guid: d162c6ab3459f934380b20bc00e54dfe, type: 3}
+  - name: Cloth
+    layers:
+      serializedVersion: 2
+      m_Bits: 134217728
+    impact: {fileID: 1819744215769207156, guid: 21928365b949e5d42bbdb7cff2170447, type: 3}
+    impactLifetime: 0
+    exitImpact: {fileID: 0}
+    exitLifetime: 0
+    stickToSurface: 1
+    sounds:
+    - {fileID: 8300000, guid: 00376906df6dede42824635fb91f32c4, type: 3}

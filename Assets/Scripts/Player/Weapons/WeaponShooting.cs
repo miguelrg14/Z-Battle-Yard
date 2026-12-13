@@ -8,7 +8,7 @@ public class WeaponShooting : MonoBehaviour
 {
     #region - Variables -
     [SerializeField] SFXManager sfxManager;
-    WeaponDecals weaponDecals;
+    ImpactEffects impacts;
     Camera cam;
     Inventory inventory;
     EquipmentManager equipmentManager;
@@ -33,26 +33,16 @@ public class WeaponShooting : MonoBehaviour
     public bool canShoot = true;
     public bool canReload = true;
 
-    [Header("Guns")]
-    [Header("Primary")]
-    [SerializeField] int primaryCurrentAmmo;
-    [SerializeField] int primaryCurrentAmmoStorage;
-    [SerializeField] public bool primaryMagazineIsEmpty = false;
-
-    [Header("Secondary")]
-    [SerializeField] int secondaryCurrentAmmo;
-    [SerializeField] int secondaryCurrentAmmoStorage;
-    [SerializeField] public bool secondaryMagazineIsEmpty = false;
-
-    [Header("Tertiary")]
-    [SerializeField] int tertiaryCurrentAmmo;
-    [SerializeField] int tertiaryCurrentAmmoStorage;
-    [SerializeField] public bool tertiaryMagazineIsEmpty = false;
+    // Ammo of each inventory slot, same index as Inventory.weapons. Grows with the inventory (Holster Master).
+    AmmoState[] ammo = new AmmoState[0];
 
     [Header("Camera Shake")]
     [SerializeField] ShakeTransformEventData dataPosition;
     [SerializeField] ShakeTransformEventData dataRotation;
     ShakeTransform shakeHolderTransform;
+
+    [Tooltip("Seconds a muzzle flash plays before it goes back to the pool. (Each shot used to leave its flash in the scene for good.)")]
+    [SerializeField] float muzzleFlashLifetime = 0.5f;
 
     [Header("Bullet Impact")]
     [SerializeField] float impactForce = 30f;
@@ -98,7 +88,7 @@ public class WeaponShooting : MonoBehaviour
                 {
                     lastShotTime = Time.time;
                     RaycastShot(currentWeapon);    // Actual shot logic (damage, decals...)
-                    UseAmmo(equipmentManager.GetCurrentlyEquippedWeapon(), 1, 0); // Use ammo
+                    UseAmmo(equipmentManager.GetCurrentlyEquippedWeapon());
                 }
             }
             else
@@ -141,7 +131,11 @@ public class WeaponShooting : MonoBehaviour
             ApplyRigidbodyForces(hit);
             statsManager.UpdateTabbingStats();
         }
-        if (inventory.GetItem(equipmentManager.currentlyEquippedWeapon).weaponType != WeaponType.Melee)     Instantiate(currentWeapon.muzzleFlashParticles, equipmentManager.currentWeaponMuzzleFlash);
+        if (currentWeapon.weaponType != WeaponType.Melee)
+        {
+            Transform muzzle = equipmentManager.currentWeaponMuzzleFlash;
+            EffectPool.Spawn(currentWeapon.muzzleFlashParticles, muzzle.position, muzzle.rotation, muzzle, muzzleFlashLifetime, scaleWithParent: true);
+        }
     }
 
     // The precise ray decides when it touches a zombie. When it does not, a thin sphere cast against zombie hitboxes only
@@ -159,7 +153,7 @@ public class WeaponShooting : MonoBehaviour
 
     void ShowVisualFeedback(RaycastHit hit)
     {
-        weaponDecals.Decals(hit);
+        impacts.Play(hit);
         shakeHolderTransform.AddShakeEvent(dataPosition);
         shakeHolderTransform.AddShakeEvent(dataRotation);
     }
@@ -209,190 +203,54 @@ public class WeaponShooting : MonoBehaviour
 
     public void CheckCanShoot(int slot)
     {
-        if (slot == 0) // Primary
+        if (Ammo(slot).Magazine > 0)
+            canShoot = true;
+        else
         {
-            if (primaryCurrentAmmo <= 0)    primaryMagazineIsEmpty = true;
-            if (primaryCurrentAmmo > 0)     primaryMagazineIsEmpty = false;
-
-            if (primaryMagazineIsEmpty)
-            {
-                canShoot = false;
-                canReload = true;
-            }
-            else    canShoot = true;
+            canShoot = false;
+            canReload = true;
         }
-        if (slot == 1) // Secondary
-        {
-            if (secondaryCurrentAmmo <= 0)  secondaryMagazineIsEmpty = true;
-            if (secondaryCurrentAmmo > 0)   secondaryMagazineIsEmpty = false;
-
-            if (secondaryMagazineIsEmpty)
-            {
-                canShoot = false;
-                canReload = true;
-            }
-            else    canShoot = true;
-        }
-        if (slot == 2) // Tertiary
-        {
-            if (tertiaryCurrentAmmo <= 0)   tertiaryMagazineIsEmpty = true;
-            if (tertiaryCurrentAmmo > 0)    tertiaryMagazineIsEmpty = false;
-
-            if (tertiaryMagazineIsEmpty)
-            {
-                canShoot = false;
-                canReload = true;
-            }
-            else    canShoot = true;
-        }        
     }
 
-    public bool AllHasMaxAmmo(int i)
+    // Slots past the end (the inventory just grew) have no ammo yet
+    AmmoState Ammo(int slot) => slot >= 0 && slot < ammo.Length ? ammo[slot] : default;
+
+    void SetAmmo(int slot, AmmoState value)
     {
-        if(i == 0)
-        {
-            if (primaryCurrentAmmo != inventory.weapons[0].magazineSize || primaryCurrentAmmoStorage != inventory.weapons[0].storedAmmo)        return false;
-            else    return true;
-        }
-        if (i == 1)
-        {
-            if (secondaryCurrentAmmo != inventory.weapons[1].magazineSize || secondaryCurrentAmmoStorage != inventory.weapons[1].storedAmmo)    return false;
-            else    return true;
-        }
-        if (i == 2)
-        {
-            if (tertiaryCurrentAmmo != inventory.weapons[2].magazineSize || tertiaryCurrentAmmoStorage != inventory.weapons[2].storedAmmo)      return false;
-            else    return true;
-        }
-        else    return false;
+        if (slot < 0)
+            return;
+        if (slot >= ammo.Length)
+            System.Array.Resize(ref ammo, Mathf.Max(slot + 1, inventory.weapons.Length));
+        ammo[slot] = value;
     }
 
-    public int ReturnCurrentAmmo(int index)
-    {
-        int currentAmmo = 0;
+    public int ReturnCurrentAmmo(int slot) => Ammo(slot).Magazine;
+    public int ReturnStorageAmmo(int slot) => Ammo(slot).Reserve;
+    public int ReturnCurrentAmmoStats() => ReturnCurrentAmmo(equipmentManager.GetCurrentlyEquippedWeapon());
+    public int ReturnCurrentAmmoStorageStats() => ReturnStorageAmmo(equipmentManager.GetCurrentlyEquippedWeapon());
 
-        if (index == 0)     currentAmmo = primaryCurrentAmmo;
-        if (index == 1)     currentAmmo = secondaryCurrentAmmo;
-        if (index == 2)     currentAmmo = tertiaryCurrentAmmo;
-
-        return currentAmmo;
-    }
-    public int ReturnStorageAmmo(int index)
+    /// <summary>True when the magazine and the reserve given are both full for the weapon in <paramref name="slot"/>, or the slot is empty.</summary>
+    public bool WeaponHasMaxAmmo(int slot) => WeaponHasMaxAmmo(slot, Ammo(slot).Magazine, Ammo(slot).Reserve);
+    public bool WeaponHasMaxAmmo(int slot, int magazineAmmo, int storageAmmo)
     {
-        int storageAmmo = 0;
-
-        if (index == 0)     storageAmmo = primaryCurrentAmmoStorage;
-        if (index == 1)     storageAmmo = secondaryCurrentAmmoStorage;
-        if (index == 2)     storageAmmo = tertiaryCurrentAmmoStorage;
-
-        return storageAmmo;
-    }
-    public bool WeaponHasMaxAmmo(int index)
-    {
-        if (inventory.weapons[index] == null)   return true;   // If there's no weapon in inventory, don't go further...
-
-        if (index == 0)     return PrimaryHasMaxAmmo();
-        if (index == 1)     return SecondaryHasMaxAmmo();
-        if (index == 2)     return TertiaryHasMaxAmmo();
-
-        else    return true;
-    }
-    public bool WeaponHasMaxAmmo(int index, int magazineAmmo, int storageAmmo)
-    {
-        if (inventory.weapons[index] == null)   return true;  // If there's no weapon in inventory, don't go further...
-        if (magazineAmmo != inventory.weapons[index].magazineSize || storageAmmo != inventory.weapons[index].storedAmmo)    return false;
-        else    return true;
-    }
-    // Check if there's max ammo in current mag but also storage
-    public bool PrimaryHasMaxAmmoMagNStorage()
-    {
-        if (inventory.weapons[0] == null)   return true; // If there's no weapon in inventory, don't go further...  
-        if (primaryCurrentAmmo != inventory.weapons[0].magazineSize || primaryCurrentAmmoStorage != inventory.weapons[0].storedAmmo)    return false;
-        else    return true;
-    }
-    public bool SecondaryHasMaxAmmoMagNStorage()
-    {
-        if (inventory.weapons[1] == null)   return true;
-        if (secondaryCurrentAmmo != inventory.weapons[1].magazineSize || secondaryCurrentAmmoStorage != inventory.weapons[1].storedAmmo)    return false;
-        else    return true;
-    }
-    public bool TertiaryHasMaxAmmoMagNStorage()
-    {
-        if (inventory.weapons[2] == null)   return true;
-        if (tertiaryCurrentAmmo != inventory.weapons[2].magazineSize || tertiaryCurrentAmmoStorage != inventory.weapons[2].storedAmmo)   return false;
-        else    return true;
-    }
-    // Check if there's max ammo in current mag only
-    public bool PrimaryHasMaxAmmo()
-    {
-        if (inventory.weapons[0] == null)   return true;  // If there's no weapon in inventory, don't go further...
-        if (primaryCurrentAmmo != inventory.weapons[0].magazineSize)    return false;
-        else    return true;
-    }
-    public bool SecondaryHasMaxAmmo()
-    {
-        if (inventory.weapons[1] == null)   return true;
-        if (secondaryCurrentAmmo != inventory.weapons[1].magazineSize)   return false;
-        else    return true;
-    }
-    public bool TertiaryHasMaxAmmo()
-    {
-        if (inventory.weapons[2] == null)   return true;
-        if (tertiaryCurrentAmmo != inventory.weapons[2].magazineSize)   return false;
-        else    return true;
+        Weapon weapon = inventory.weapons[slot];
+        return weapon == null || MagazineMath.IsFull(new AmmoState(magazineAmmo, storageAmmo), weapon.magazineSize, weapon.storedAmmo);
     }
 
-    void UseAmmo(int slot, int currentAmmoUsed, int currentStoredAmmoUsed)
+    void UseAmmo(int slot)
     {
-        if (slot == 0) // Primary
-        {
-            if (primaryCurrentAmmo <= 0)
-            {
-                primaryMagazineIsEmpty = true;
-                CheckCanShoot(equipmentManager.currentlyEquippedWeapon);
-            }
-            else
-            {
-                primaryCurrentAmmo -= currentAmmoUsed;
-                primaryCurrentAmmoStorage -= currentStoredAmmoUsed;
-                hud.UpdateWeaponAmmoUI(primaryCurrentAmmo, primaryCurrentAmmoStorage);
-            }
-        }
-        if (slot == 1) // Secondary
-        {
-            if (secondaryCurrentAmmo <= 0)
-            {
-                secondaryMagazineIsEmpty = true;
-                CheckCanShoot(equipmentManager.currentlyEquippedWeapon);
-            }
-            else
-            {
-                secondaryCurrentAmmo -= currentAmmoUsed;
-                secondaryCurrentAmmoStorage -= currentStoredAmmoUsed;
-                hud.UpdateWeaponAmmoUI(secondaryCurrentAmmo, secondaryCurrentAmmoStorage);
-            }
-        }
-        if (slot == 2) // Tertiary
-        {
-            if (tertiaryCurrentAmmo <= 0)
-            {
-                tertiaryMagazineIsEmpty = true;
-                CheckCanShoot(equipmentManager.currentlyEquippedWeapon);
-            }
-            else
-            {
-                tertiaryCurrentAmmo -= currentAmmoUsed;
-                tertiaryCurrentAmmoStorage -= currentStoredAmmoUsed;
-                hud.UpdateWeaponAmmoUI(tertiaryCurrentAmmo, tertiaryCurrentAmmoStorage);
-            }
-        }
+        SetAmmo(slot, MagazineMath.Fire(Ammo(slot)));
+        ShowAmmo(slot);
+        CheckCanShoot(slot);
         canReload = true;
     }
+
+    void ShowAmmo(int slot) => hud.UpdateWeaponAmmoUI(Ammo(slot).Magazine, Ammo(slot).Reserve);
 
     void Reload(int slot)
     {
         Weapon weapon = inventory.weapons[slot];
-        bool hasAmmoToLoad = weapon != null && MagazineMath.CanReload(new AmmoState(ReturnCurrentAmmo(slot), ReturnStorageAmmo(slot)), weapon.magazineSize);
+        bool hasAmmoToLoad = weapon != null && MagazineMath.CanReload(Ammo(slot), weapon.magazineSize);
 
         if (!stats.IsDead() && !uiManager.GameIsPaused() && canReload && hasAmmoToLoad && melee.GetCanMelee())
             StartCoroutine(PlayReloadAnimation(slot));
@@ -421,37 +279,14 @@ public class WeaponShooting : MonoBehaviour
     void ReloadLogic(int slot)
     {
         Weapon weapon = inventory.weapons[slot];
-        AmmoState reloaded = MagazineMath.Reload(new AmmoState(ReturnCurrentAmmo(slot), ReturnStorageAmmo(slot)), weapon.magazineSize);
+        AmmoState reloaded = MagazineMath.Reload(Ammo(slot), weapon.magazineSize);
         SetAmmo(slot, reloaded);
-        hud.UpdateWeaponAmmoUI(reloaded.Magazine, reloaded.Reserve);
-    }
-
-    void SetAmmo(int slot, AmmoState ammo)
-    {
-        bool empty = ammo.Magazine <= 0;
-        if (slot == 0) { primaryCurrentAmmo = ammo.Magazine;   primaryCurrentAmmoStorage = ammo.Reserve;   primaryMagazineIsEmpty = empty; }
-        if (slot == 1) { secondaryCurrentAmmo = ammo.Magazine; secondaryCurrentAmmoStorage = ammo.Reserve; secondaryMagazineIsEmpty = empty; }
-        if (slot == 2) { tertiaryCurrentAmmo = ammo.Magazine;  tertiaryCurrentAmmoStorage = ammo.Reserve;  tertiaryMagazineIsEmpty = empty; }
+        ShowAmmo(slot);
     }
 
     void PlayShootAnimations()
     {
         equipmentManager.currentWeaponAnim.SetTrigger("shoot");
-    }
-
-    public int ReturnCurrentAmmoStats()
-    {
-        if (equipmentManager.GetCurrentlyEquippedWeapon() == 0)     return primaryCurrentAmmo;
-        if (equipmentManager.GetCurrentlyEquippedWeapon() == 1)     return secondaryCurrentAmmo;
-        if (equipmentManager.GetCurrentlyEquippedWeapon() == 2)     return tertiaryCurrentAmmo;
-        else    return 0;
-    }
-    public int ReturnCurrentAmmoStorageStats()
-    {
-        if (equipmentManager.GetCurrentlyEquippedWeapon() == 0)     return primaryCurrentAmmoStorage;
-        if (equipmentManager.GetCurrentlyEquippedWeapon() == 1)     return secondaryCurrentAmmoStorage;
-        if (equipmentManager.GetCurrentlyEquippedWeapon() == 2)     return tertiaryCurrentAmmoStorage;
-        else    return 0;
     }
 
     public void RefillAllAmmo() // Used mainly for maxAmmo PowerUp!
@@ -461,10 +296,7 @@ public class WeaponShooting : MonoBehaviour
             if (inventory.GetItem(slot) != null)
                 InitAmmo(slot, inventory.GetItem(slot));
 
-        // Update current gun UI (Show new bullet quantity!)
-        if(equipmentManager.currentlyEquippedWeapon == 0)       hud.UpdateWeaponAmmoUI(primaryCurrentAmmo, primaryCurrentAmmoStorage);
-        if (equipmentManager.currentlyEquippedWeapon == 1)      hud.UpdateWeaponAmmoUI(secondaryCurrentAmmo, secondaryCurrentAmmoStorage);
-        if (equipmentManager.currentlyEquippedWeapon == 2)      hud.UpdateWeaponAmmoUI(tertiaryCurrentAmmo, tertiaryCurrentAmmoStorage);
+        ShowAmmo(equipmentManager.currentlyEquippedWeapon);   // Show the new bullet count
     }
 
     #endregion
@@ -477,7 +309,7 @@ public class WeaponShooting : MonoBehaviour
         inventory = GetComponent<Inventory>();
         equipmentManager = GetComponent<EquipmentManager>();
         hud = GetComponent<PlayerHUD>();
-        weaponDecals = GetComponentInChildren<WeaponDecals>();
+        impacts = GetComponentInChildren<ImpactEffects>();
         cameraRecoil = GetComponentInChildren<CameraRecoil>();
         shakeHolderTransform = GetComponentInChildren<ShakeTransform>();
         stats = GetComponent<PlayerStats>();
@@ -506,29 +338,7 @@ public class WeaponShooting : MonoBehaviour
         playerInput.Disable();
     }
 
-    public void InitAmmo(int slot, Weapon weapon)
-    {
-        if (slot == 0) // Primary
-        {
-            primaryCurrentAmmo = weapon.magazineSize;
-            primaryCurrentAmmoStorage = weapon.storedAmmo;
-            primaryMagazineIsEmpty = false;
-        }
-
-        if (slot == 1) // Secondary
-        {
-            secondaryCurrentAmmo = weapon.magazineSize;
-            secondaryCurrentAmmoStorage = weapon.storedAmmo;
-            secondaryMagazineIsEmpty = false;
-        }
-
-        if (slot == 2) // Tertiary
-        {
-            tertiaryCurrentAmmo = weapon.magazineSize;
-            tertiaryCurrentAmmoStorage = weapon.storedAmmo;
-            tertiaryMagazineIsEmpty = false;
-        }
-    }
+    public void InitAmmo(int slot, Weapon weapon) => SetAmmo(slot, new AmmoState(weapon.magazineSize, weapon.storedAmmo));
 
     #endregion
 

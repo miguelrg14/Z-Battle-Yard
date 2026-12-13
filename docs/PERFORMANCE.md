@@ -35,3 +35,17 @@ Every frame allocates memory. That is what makes the garbage collector run, and 
 - **GPU skinning:** on. Zombie skinning moves from the CPU to the GPU.
 
 Both mainly help player builds. In the Editor run above they make no measurable difference.
+
+## Progress
+
+Same scenario, same machine. Frame times in the batchmode Editor vary by about ±1 ms from run to run.
+
+| After | Main thread median | p99 | GC per frame | Notes |
+|---|---|---|---|---|
+| Baseline | 4.8 to 5.1 ms | ~20 ms | 184 KB | |
+| Phase 1: RunState | 3.2 ms | 6.4 ms | 184 KB | No more statics; allocations unchanged |
+| Phase 2: weapons | 4.1 ms | 11.0 ms | 184 KB | Effects pooled; see below |
+
+Phase 2 pools muzzle flashes, bullet impacts, blood and grenade explosions (`EffectPool`). Before it, each shot instantiated an impact and a muzzle flash, and the flash was never destroyed: a full magazine left one object per bullet under the weapon until the player changed weapons. Now a magazine reuses a handful of copies.
+
+The GC figure did not move, because shots are a small share of it. Every frame allocates about 960 times, firing or not, so the source is per-frame code. That is the target of the UI phase, where most per-frame text and string work is.

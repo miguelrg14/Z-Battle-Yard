@@ -5,7 +5,7 @@ using ZBattleYard.Core;
 
 public class CollisionDetection : MonoBehaviour
 {
-    [SerializeField] WeaponDecals weaponDecals;
+    [SerializeField] ImpactEffects impacts;
     RunState run;   // Perks and power-ups of this match
 
     [SerializeField] int damage = 10;
@@ -46,23 +46,11 @@ public class CollisionDetection : MonoBehaviour
         }
     }
 
-    void Decals(Collider hit)
+    void Decals(Collider hit)    // Blood on zombies only: the bat leaves no mark on walls
     {
-        if (hit.transform.gameObject.layer == LayerMask.NameToLayer("EnemyBody"))
-        {
-            GameObject impactGO = Instantiate(weaponDecals.impactEnemyFrontSplash, new Vector3(hit.transform.position.x, transform.position.y, transform.position.z), hit.transform.rotation); // front blood
-            GameObject impactGO2 = Instantiate(weaponDecals.impactEnemyBackSplash, new Vector3(hit.transform.position.x, transform.position.y, transform.position.z), hit.transform.rotation); // Back blood
-            Destroy(impactGO, 1f);
-            Destroy(impactGO2, 2f);
-        }
-        if (hit.transform.gameObject.layer == LayerMask.NameToLayer("EnemyHead"))
-        {
-            GameObject impactGO = Instantiate(weaponDecals.impactEnemyFrontSplash, new Vector3(hit.transform.position.x, transform.position.y, transform.position.z), hit.transform.rotation); // front blood
-            GameObject impactGO2 = Instantiate(weaponDecals.impactEnemyBackSplash, new Vector3(hit.transform.position.x, transform.position.y, transform.position.z), hit.transform.rotation); // Back blood
-            Destroy(impactGO, 1f);
-            Destroy(impactGO2, 2f);
-        }
-        //// Extras...
+        int layer = hit.gameObject.layer;
+        if (layer == LayerMask.NameToLayer("EnemyBody") || layer == LayerMask.NameToLayer("EnemyHead"))
+            impacts.PlayAt(layer, new Vector3(hit.transform.position.x, transform.position.y, transform.position.z), hit.transform.rotation);
     }
 
     void GetReferences()
