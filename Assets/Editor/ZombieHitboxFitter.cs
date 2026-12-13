@@ -32,14 +32,19 @@ public static class ZombieHitboxFitter
             CapsuleCollider headCollider = head.GetComponent<CapsuleCollider>();
             if (headCollider == null)
                 throw new System.InvalidOperationException("The Head bone has no CapsuleCollider to fit");
-            FitCapsule(headCollider, BoneBounds(renderers, head), "Head");
+            if (!TryBoneBounds(renderers, head, MinDominantWeight, out Bounds headBounds))
+                throw new System.InvalidOperationException("No vertex is driven by " + head.name);
+            FitCapsule(headCollider, headBounds, "Head");
 
             // Neck: a new body hitbox. It has no rigidbody of its own, so it belongs to the chest's one and counts as body
             CapsuleCollider neckCollider = neck.GetComponent<CapsuleCollider>();
             if (neckCollider == null)
                 neckCollider = neck.gameObject.AddComponent<CapsuleCollider>();
             neck.gameObject.layer = LayerMask.NameToLayer("EnemyBody");
-            FitCapsule(neckCollider, BoneBounds(renderers, neck), "Neck");
+            // The neck shares its vertices with the chest and head, so few (or none) follow it at half weight
+            if (!TryBoneBounds(renderers, neck, MinDominantWeight, out Bounds neckBounds) && !TryBoneBounds(renderers, neck, 0.25f, out neckBounds))
+                neckBounds = SegmentBounds(neck, head, headCollider.radius * 0.6f);
+            FitCapsule(neckCollider, neckBounds, "Neck");
 
             PrefabUtility.SaveAsPrefabAsset(root, ZombiePrefabPath);
         }
@@ -50,7 +55,7 @@ public static class ZombieHitboxFitter
     }
 
     /// <summary>Bounds, in the bone's local space, of the vertices that bone drives the most.</summary>
-    static Bounds BoneBounds(SkinnedMeshRenderer[] renderers, Transform bone)
+    static bool TryBoneBounds(SkinnedMeshRenderer[] renderers, Transform bone, float minWeight, out Bounds bounds)
     {
         var points = new List<Vector3>();
         foreach (SkinnedMeshRenderer renderer in renderers)
@@ -66,16 +71,24 @@ public static class ZombieHitboxFitter
             Vector3[] vertices = mesh.vertices;
             BoneWeight[] weights = mesh.boneWeights;
             for (int v = 0; v < vertices.Length; v++)
-                if (DominantWeight(weights[v], boneIndex) >= MinDominantWeight)
+                if (DominantWeight(weights[v], boneIndex) >= minWeight)
                     points.Add(meshToBone.MultiplyPoint3x4(vertices[v]));
         }
+        bounds = default;
         if (points.Count == 0)
-            throw new System.InvalidOperationException("No vertex is driven by " + bone.name);
+            return false;
 
-        var bounds = new Bounds(points[0], Vector3.zero);
+        bounds = new Bounds(points[0], Vector3.zero);
         foreach (Vector3 point in points)
             bounds.Encapsulate(point);
-        return bounds;
+        return true;
+    }
+
+    /// <summary>Bounds around the bone segment from <paramref name="bone"/> to <paramref name="child"/>, in the bone's space.</summary>
+    static Bounds SegmentBounds(Transform bone, Transform child, float radius)
+    {
+        Vector3 end = bone.InverseTransformPoint(child.position);
+        return new Bounds(end * 0.5f, new Vector3(radius * 2f, end.magnitude, radius * 2f));
     }
 
     static float DominantWeight(BoneWeight w, int boneIndex)
