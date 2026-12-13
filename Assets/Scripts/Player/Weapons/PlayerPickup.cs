@@ -64,13 +64,7 @@ public class PlayerPickup : MonoBehaviour
                 if (hit.transform.GetComponent<ItemObject>().item as Weapon)    // Weapons
                 {
                     Weapon newItem = hit.transform.GetComponent<ItemObject>().item as Weapon; // "as Weapon" ==> I'm casting the component I get as a Weapon like i do with (int), (float)...                    
-                    inventory.AddItem(newItem);
-                    if (shooting.canReload)
-                    {
-                        equipmentManager.UnequipWeapon();
-                        equipmentManager.EquipWeapon(newItem);
-                        hud.UpdateWeaponUI(newItem);
-                    }
+                    TakeOut(inventory.AddItem(newItem));
                 }
                 else    // Consumables
                 {
@@ -98,10 +92,9 @@ public class PlayerPickup : MonoBehaviour
             if (MysteryBox.canTakeWeapon && !InInventory(hit))
             {
                 Weapon newItem = hit.transform.GetComponent<ItemObject>().item as Weapon;
-                inventory.AddItem(newItem);
+                int slot = inventory.AddItem(newItem);
                 MysteryBox.boxIsOpen = false;
-                equipmentManager.UnequipWeapon();
-                equipmentManager.EquipWeapon(newItem);
+                equipmentManager.EquipSlot(slot);
             }
             return;
         }
@@ -158,13 +151,7 @@ public class PlayerPickup : MonoBehaviour
                     // (A line here wrote storedAmmo into the Weapon ScriptableObject; it was the same asset, so it did nothing,
                     // but writing to assets at runtime changes them for good in the Editor)
                     shooting.InitAmmo(alreadyWeaponIndex, inventory.GetItem(alreadyWeaponIndex));
-                    if (shooting.canReload)
-                    {
-                        equipmentManager.ChangeCurrentlyEquippedWeapon(alreadyWeaponIndex);
-                        equipmentManager.UnequipWeapon();
-                        equipmentManager.EquipWeapon(newItem);
-                        hud.UpdateWeaponUI(newItem);
-                    }
+                    TakeOut(alreadyWeaponIndex);
                     shooting.CheckCanShoot(equipmentManager.currentlyEquippedWeapon);
                     score.SubtractScore(ammoPrice);
                 }
@@ -174,17 +161,21 @@ public class PlayerPickup : MonoBehaviour
         {
             if (score.currentScore >= weaponPrice)  // Buy Weapon
             {
-                inventory.AddItem(newItem);
-                if (shooting.canReload)
-                {
-                    equipmentManager.UnequipWeapon();
-                    equipmentManager.EquipWeapon(newItem);
-                    hud.UpdateWeaponUI(newItem);
-                }
-                shooting.CheckCanShoot(index);
+                TakeOut(inventory.AddItem(newItem));
+                shooting.CheckCanShoot(equipmentManager.currentlyEquippedWeapon);
                 score.SubtractScore(weaponPrice);
             }            
         }
+    }
+
+    /// <summary>
+    /// Takes out the weapon just bought or picked up. During a reload it waits in its slot, unless it replaced the weapon in
+    /// the hand: then it comes out anyway, or the old model would keep firing the new weapon's ammo.
+    /// </summary>
+    void TakeOut(int slot)
+    {
+        if (shooting.canReload || slot == equipmentManager.currentlyEquippedWeapon)
+            equipmentManager.EquipSlot(slot);
     }
 
     void BuyPerk(Perk newPerk)

@@ -33,26 +33,31 @@ public class Inventory : MonoBehaviour
 
     #region - Logic -
 
-    public void AddItem(Weapon newItem) // Add item to weapon Inventory
+    /// <summary>
+    /// Puts <paramref name="newItem"/> in the first empty slot, or in place of the equipped weapon when every slot is full,
+    /// and fills its ammo. Returns the slot. It does not take the weapon out: call EquipmentManager.EquipSlot for that.
+    /// (It used to change the equipped slot itself, so when the caller could not take the weapon out during a reload,
+    /// the game fired the new weapon's ammo with the old one in the hand.)
+    /// </summary>
+    public int AddItem(Weapon newItem)
     {
-        for (int i = 0; i <= (weapons.Length - 1); i++)
-        {
-            if (weapons.Length < inventorySpace)
-            {
-                int newSpace = weapons.Length + 1;
-                ResizeInventorySpace(newSpace);
-            }
-            if (weapons[i] == null)
-            {
-                weapons[i] = newItem;
-                equipmentManager.ChangeCurrentlyEquippedWeapon(i);
-                shooting.InitAmmo(i, newItem);
-                return;
-            }
-        }
+        if (weapons.Length != inventorySpace)
+            ResizeInventorySpace(inventorySpace);
 
-        weapons[equipmentManager.currentlyEquippedWeapon] = newItem;
-        shooting.InitAmmo(equipmentManager.currentlyEquippedWeapon, newItem);
+        int slot = SlotUtility.FirstEmptySlot(weapons);
+        if (slot < 0)
+            slot = Mathf.Clamp(equipmentManager.currentlyEquippedWeapon, 0, weapons.Length - 1);
+
+        weapons[slot] = newItem;
+        shooting.InitAmmo(slot, newItem);
+        return slot;
+    }
+
+    /// <summary>Number of weapon slots (the Holster Master perk gives a third one). Never removes a weapon.</summary>
+    public void SetCapacity(int slots)
+    {
+        inventorySpace = Mathf.Max(slots, weapons.Length, 1);
+        ResizeInventorySpace(inventorySpace);
     }
 
     public void RemoveItem(int index) // Remove item from weapon Inventory
@@ -89,7 +94,7 @@ public class Inventory : MonoBehaviour
     {
         ResizeInventorySpace(inventorySpace);
         
-        AddItem(equipmentManager.defaultWeapon);    // Add weapon to inventory array        
-        equipmentManager.EquipWeapon(equipmentManager.defaultWeapon);   // Equip default weapon
+        int slot = AddItem(equipmentManager.defaultWeapon);    // Add weapon to inventory array
+        equipmentManager.EquipSlot(slot);   // Equip default weapon
     }
 }

@@ -62,6 +62,37 @@ namespace ZBattleYard.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator TrainStation_ThirdSlot_ScrollSkipsEmptySlots()
+        {
+            yield return LoadScene(GameScene);
+            yield return new WaitForSeconds(1f);
+
+            var inventory = Object.FindAnyObjectByType<Inventory>();
+            var equipment = Object.FindAnyObjectByType<EquipmentManager>();
+            Weapon secondWeapon = Object.Instantiate(equipment.defaultWeapon);
+
+            // Holster Master: a third slot, still empty, with weapons in the first two
+            inventory.SetCapacity(3);
+            Assert.AreEqual(3, inventory.weapons.Length);
+            int secondSlot = inventory.AddItem(secondWeapon);
+            equipment.EquipSlot(secondSlot);
+            int firstSlot = inventory.WeaponInInventoryIndex(equipment.defaultWeapon);
+            Assert.AreEqual(1, secondSlot);
+            Assert.AreEqual(0, firstSlot);
+
+            // Scrolling towards the empty third slot must land on the other weapon
+            equipment.CycleWeapon(1);
+            yield return new WaitForSeconds(0.3f);
+            Assert.AreEqual(firstSlot, equipment.currentlyEquippedWeapon, "Scrolling must skip the empty slot");
+
+            equipment.CycleWeapon(-1);
+            yield return new WaitForSeconds(0.3f);
+            Assert.AreEqual(secondSlot, equipment.currentlyEquippedWeapon, "Scrolling back must skip the empty slot too");
+
+            Object.Destroy(secondWeapon);
+        }
+
+        [UnityTest]
         public IEnumerator TrainStation_CameraEffects_GoThroughOneRig()
         {
             yield return LoadScene(GameScene);

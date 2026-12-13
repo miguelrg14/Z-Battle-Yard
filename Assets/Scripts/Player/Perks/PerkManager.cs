@@ -86,7 +86,7 @@ public class PerkManager : MonoBehaviour
     void ActivateHolsterMaster() 
     {
         holsterMasterActive = true;
-        inventory.ResizeInventorySpace(3);
+        inventory.SetCapacity(3);   // It only resized the array: inventorySpace stayed 2, so Max Ammo never refilled the third weapon
     }
     void ActivateArmoredFort() 
     {

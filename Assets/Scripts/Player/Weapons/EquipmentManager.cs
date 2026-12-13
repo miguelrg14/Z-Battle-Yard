@@ -1,7 +1,7 @@
-using System;
 using System.Collections;
+using System.Collections.Generic;
 using UnityEngine;
-using UnityEngine.InputSystem;
+using ZBattleYard.Core;
 
 public class EquipmentManager : MonoBehaviour
 {
@@ -10,19 +10,24 @@ public class EquipmentManager : MonoBehaviour
     Inventory inventory;
     PlayerHUD hud;
 
-    [HideInInspector] public float inputScroll;
-    float switchWaitTime = 0.1f;
-    int previousSelectedWeapon;
+    [SerializeField] float switchWaitTime = 0.1f;
 
     public int currentlyEquippedWeapon = 2;
     public GameObject currentWeaponObject = null;
     public Transform currentWeaponMuzzleFlash = null;
 
     public Transform WeaponHolderR = null;
-    Animator anim;
     public Animator currentWeaponAnim;
 
     public Weapon defaultWeapon = null;
+
+    // The weapon models stay in the hand, hidden, instead of being instantiated and destroyed on every switch
+    readonly Dictionary<Weapon, GameObject> weaponObjects = new Dictionary<Weapon, GameObject>();
+
+    // A switch waits switchWaitTime before the new weapon is out. The equipped slot only changes when it is,
+    // so the old weapon is not fired with the new one's ammo meanwhile.
+    Coroutine pendingSwitch;
+    int pendingSlot = -1;
 
     void Awake()
     {
@@ -34,84 +39,73 @@ public class EquipmentManager : MonoBehaviour
         InitVariables();
     }
 
-    void Update()
+    /// Mouse ScrollWheel and gamepad: next weapon the player owns, skipping empty slots.
+    /// It used to move one slot and give up if that slot was empty, so with the third slot of the Holster Master perk
+    /// still empty, scrolling towards it did nothing. Scrolling again before a switch ends keeps going from the pending one.
+    public void CycleWeapon(int direction)
     {
-        UpdateMouseWheelLogic();
+        int from = pendingSlot >= 0 ? pendingSlot : currentlyEquippedWeapon;
+        int next = SlotUtility.NextOccupiedSlot(inventory.weapons, from, direction);
+        if (next != from)
+            RequestSwitch(next);
     }
 
-    void UpdateMouseWheelLogic()
-    {
-        if (inputScroll > 0f) // forward
-            MouseScrollUp();
+    /// Number keys: the slot, if it holds a weapon. Key 3 used to throw IndexOutOfRange without the third slot.
+    void SwitchToSlot(int slot) => RequestSwitch(slot);
 
-        else if (inputScroll < 0f) // backwards
-            MouseScrollDown();
-    }
-    public IEnumerator SwapWeapon(int weaponType) // Swapping Logic!
+    void RequestSwitch(int slot)
     {
+        if (inventory.GetItem(slot) == null || !shooting.canReload)
+            return;
+
+        CancelPendingSwitch();
+        if (slot != currentlyEquippedWeapon)
+            pendingSwitch = StartCoroutine(SwitchAfterDelay(slot));
+    }
+
+    IEnumerator SwitchAfterDelay(int slot)
+    {
+        pendingSlot = slot;
+        yield return new WaitForSeconds(switchWaitTime);
+        pendingSwitch = null;
+        pendingSlot = -1;
 
         if (shooting.canReload)
-        {
-            yield return new WaitForSeconds(switchWaitTime);
-
-            UnequipWeapon();
-            EquipWeapon(inventory.GetItem(currentlyEquippedWeapon));
-        }
-
+            EquipSlot(slot);
     }
 
-    /// Mouse ScrollWheel
-    void MouseScrollUp()
+    void CancelPendingSwitch()
     {
-        previousSelectedWeapon = currentlyEquippedWeapon;
-
-        if (currentlyEquippedWeapon <= 0)
-            currentlyEquippedWeapon = inventory.weapons.Length - 1;
-
-        else
-            currentlyEquippedWeapon--;
-
-        if (previousSelectedWeapon != currentlyEquippedWeapon && inventory.weapons[currentlyEquippedWeapon] != null)
-            StartCoroutine(SwapWeapon(currentlyEquippedWeapon));
-
-        else
-            currentlyEquippedWeapon = previousSelectedWeapon;
+        if (pendingSwitch != null)
+            StopCoroutine(pendingSwitch);
+        pendingSwitch = null;
+        pendingSlot = -1;
     }
-    void MouseScrollDown()
+
+    /// <summary>Takes out the weapon in <paramref name="slot"/> right away. Does nothing if the slot is empty.</summary>
+    public void EquipSlot(int slot)
     {
-        previousSelectedWeapon = currentlyEquippedWeapon;
+        Weapon weapon = inventory.GetItem(slot);
+        if (weapon == null)
+            return;
 
-        if (currentlyEquippedWeapon >= inventory.weapons.Length - 1) // If we are in the weapon inventory limit, go back to the start
-            currentlyEquippedWeapon = 0;
-
-        else
-            currentlyEquippedWeapon++;
-
-        if (previousSelectedWeapon != currentlyEquippedWeapon && inventory.weapons[currentlyEquippedWeapon] != null)
-            StartCoroutine(SwapWeapon(currentlyEquippedWeapon));
-        else
-            currentlyEquippedWeapon = previousSelectedWeapon;
+        CancelPendingSwitch();
+        currentlyEquippedWeapon = slot;
+        UnequipWeapon();
+        EquipWeapon(weapon);
     }
 
-    /// Gamepad
-    void WeaponSwitchGamePad() // Same code as "MouseScrollUp()"!!
-    {
-        previousSelectedWeapon = currentlyEquippedWeapon;
-
-        if (currentlyEquippedWeapon >= inventory.weapons.Length - 1)
-            currentlyEquippedWeapon = 0;
-
-        else
-            currentlyEquippedWeapon++;
-
-        if (previousSelectedWeapon != currentlyEquippedWeapon && inventory.weapons[currentlyEquippedWeapon] != null) 
-            StartCoroutine(SwapWeapon(currentlyEquippedWeapon));
-    }
-
+    /// <summary>Shows <paramref name="weapon"/> in the hand. Use <see cref="EquipSlot"/> to also change the equipped slot.</summary>
     public void EquipWeapon(Weapon weapon)
     {
+        if (!weaponObjects.TryGetValue(weapon, out GameObject weaponObject) || weaponObject == null)
+        {
+            weaponObject = Instantiate(weapon.prefab, WeaponHolderR);
+            weaponObjects[weapon] = weaponObject;
+        }
+        weaponObject.SetActive(true);
+        currentWeaponObject = weaponObject;
 
-        currentWeaponObject = Instantiate(weapon.prefab, WeaponHolderR); // Removed in tut
         hud.UpdateNewWeaponUI(weapon.name ,weapon.icon, shooting.ReturnCurrentAmmoStats(), shooting.ReturnCurrentAmmoStorageStats());
 
         currentWeaponMuzzleFlash = currentWeaponObject.transform.GetChild(0); // Get MuzzleFlash "transform.position" from the equiped weapon!!!
@@ -126,27 +120,14 @@ public class EquipmentManager : MonoBehaviour
         currentlyEquippedWeapon = i;
     }
 
-    void SwitchToSlot(int i)
-    {
-        if (currentlyEquippedWeapon != i && inventory.weapons[i] != null) // Primary Weapon
-        {
-            if (shooting.canReload)
-            {
-                currentlyEquippedWeapon = i;
-                UnequipWeapon();
-                EquipWeapon(inventory.GetItem(i));
-            }
-        }
-    }
-
     public void UnequipWeapon()
     {
-        Destroy(currentWeaponObject); // Removed in tut
+        if (currentWeaponObject != null)
+            currentWeaponObject.SetActive(false);
     }
 
     void GetReferences()
     {
-        anim = GetComponentInChildren<Animator>();
         inventory = GetComponent<Inventory>();
         hud = GetComponent<PlayerHUD>();
         shooting = GetComponent<WeaponShooting>();
@@ -156,12 +137,19 @@ public class EquipmentManager : MonoBehaviour
         playerInput = GameInput.CreateControls(this); // Initialize Player input to use new input system
         playerInput.Enable();
 
-        playerInput.Weapon.SwitchWeapon.performed += e => inputScroll = e.ReadValue<float>(); // Mouse Scroll Switching
+        playerInput.Weapon.SwitchWeapon.performed += e => OnScroll(e.ReadValue<float>()); // Mouse Scroll Switching
         playerInput.Weapon.SwitchWeapon1.performed += e => SwitchToSlot(0);     // KeyDown 1
         playerInput.Weapon.SwitchWeapon2.performed += e => SwitchToSlot(1);     // KeyDown 2
         playerInput.Weapon.SwitchWeapon3.performed += e => SwitchToSlot(2);     // KeyDown 3
-        playerInput.WeaponGamePad.SwitchWeapon.performed += e => WeaponSwitchGamePad();     // GamePad Switching 
+        playerInput.WeaponGamePad.SwitchWeapon.performed += e => CycleWeapon(1);     // GamePad Switching
     }
+
+    void OnScroll(float scroll)
+    {
+        if (scroll > 0f)        CycleWeapon(-1);   // Forward
+        else if (scroll < 0f)   CycleWeapon(1);    // Backwards
+    }
+
     void OnDisable()
     {
         playerInput.Disable();

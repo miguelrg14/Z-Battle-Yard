@@ -460,52 +460,10 @@ public class WeaponShooting : MonoBehaviour
 
     public void RefillAllAmmo() // Used mainly for maxAmmo PowerUp!
     {
-        // Fill all guns
-        if (inventory.inventorySpace == 1)
-        {
-            if (inventory.weapons[0] != null)
-            {
-                primaryCurrentAmmo = inventory.weapons[0].magazineSize;
-                primaryCurrentAmmoStorage = inventory.weapons[0].storedAmmo;
-                primaryMagazineIsEmpty = false;
-            }
-        }
-        if (inventory.inventorySpace == 2)
-        {
-            if (inventory.weapons[0] != null)
-            {
-                primaryCurrentAmmo = inventory.weapons[0].magazineSize;
-                primaryCurrentAmmoStorage = inventory.weapons[0].storedAmmo;
-                primaryMagazineIsEmpty = false;
-            }
-            if (inventory.weapons[1] != null)
-            {
-                secondaryCurrentAmmo = inventory.weapons[1].magazineSize;
-                secondaryCurrentAmmoStorage = inventory.weapons[1].storedAmmo;
-                secondaryMagazineIsEmpty = false;
-            }
-        }
-        if (inventory.inventorySpace == 3)
-        {
-            if (inventory.weapons[0] != null)
-            {
-                primaryCurrentAmmo = inventory.weapons[0].magazineSize;
-                primaryCurrentAmmoStorage = inventory.weapons[0].storedAmmo;
-                primaryMagazineIsEmpty = false;
-            }
-            if (inventory.weapons[1] != null)
-            {
-                secondaryCurrentAmmo = inventory.weapons[1].magazineSize;
-                secondaryCurrentAmmoStorage = inventory.weapons[1].storedAmmo;
-                secondaryMagazineIsEmpty = false;
-            }
-            if (inventory.weapons[2] != null)
-            {
-                tertiaryCurrentAmmo = inventory.weapons[2].magazineSize;
-                tertiaryCurrentAmmoStorage = inventory.weapons[2].storedAmmo;
-                tertiaryMagazineIsEmpty = false;
-            }
-        }
+        // Fill all guns, whatever the number of slots
+        for (int slot = 0; slot < inventory.weapons.Length; slot++)
+            if (inventory.GetItem(slot) != null)
+                InitAmmo(slot, inventory.GetItem(slot));
 
         // Update current gun UI (Show new bullet quantity!)
         if(equipmentManager.currentlyEquippedWeapon == 0)       hud.UpdateWeaponAmmoUI(primaryCurrentAmmo, primaryCurrentAmmoStorage);
