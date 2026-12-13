@@ -8,7 +8,7 @@ public class PowerUpLogic : MonoBehaviour
     [SerializeField] public PowerUp powerUp;
     MeshRenderer mesh;
 
-    [SerializeField] public static int powerUpExpireTimer = 30;
+    public const int powerUpExpireTimer = 30;  // Seconds before an unpicked power-up disappears (a static field is not serialized, so the attribute did nothing)
 
     float durationCountdown = 0f;
 
@@ -53,21 +53,18 @@ public class PowerUpLogic : MonoBehaviour
 
     void BlinkingLogic()    // Blinks less or more depending on "durationCountdown", which determines when object disappear
     {
-        if (durationCountdown <= (powerUpExpireTimer / 2) && durationCountdown > (powerUpExpireTimer / 3) && !meshBlinkActive)
+        if (durationCountdown <= (powerUpExpireTimer / 2f) && durationCountdown > (powerUpExpireTimer / 3f) && !meshBlinkActive)
             StartCoroutine(MeshBlink(slowBlinkTimer));
-        if (durationCountdown <= (powerUpExpireTimer / 3) && durationCountdown > (powerUpExpireTimer / 6) && !meshBlinkActive)
+        if (durationCountdown <= (powerUpExpireTimer / 3f) && durationCountdown > (powerUpExpireTimer / 6f) && !meshBlinkActive)
         {
-            StopCoroutine(MeshBlink(slowBlinkTimer));
             StartCoroutine(MeshBlink(fastBlinkTimer));
         }
-        if (durationCountdown <= (powerUpExpireTimer / 6) && durationCountdown > (powerUpExpireTimer / 9) && !meshBlinkActive)
+        if (durationCountdown <= (powerUpExpireTimer / 6f) && durationCountdown > (powerUpExpireTimer / 9f) && !meshBlinkActive)
         {
-            StopCoroutine(MeshBlink(fastBlinkTimer));
             StartCoroutine(MeshBlink(superFastBlinkTimer));
         }
-        if (durationCountdown <= (powerUpExpireTimer / 9) && !meshBlinkActive)
+        if (durationCountdown <= (powerUpExpireTimer / 9f) && !meshBlinkActive)
         {
-            StopCoroutine(MeshBlink(superFastBlinkTimer));
             StartCoroutine(MeshBlink(ultraFastBlinkTimer));
         }
     }

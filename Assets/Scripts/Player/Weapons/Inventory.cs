@@ -62,7 +62,10 @@ public class Inventory : MonoBehaviour
 
     public Weapon GetItem(int index) // Gets if the Weapon object of the index asked with "index" (primary, secondary, tertiary)
     {
-        equipmentManager.ChangeCurrentlyEquippedWeapon(index);
+        // Read-only: it used to also change the equipped slot, so asking for a slot (ammo pickups ask for every one)
+        // left the game shooting from another slot than the weapon in hand, or threw IndexOutOfRange with 2 slots
+        if (index < 0 || index >= weapons.Length)
+            return null;
         return weapons[index];
     }
 

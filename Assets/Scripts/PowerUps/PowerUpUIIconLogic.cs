@@ -64,21 +64,18 @@ public class PowerUpUIIconLogic : MonoBehaviour
 
     void BlinkingLogic()    // Blinks less or more depending on "durationCountdown", which determines when object disappear
     {
-        if (durationCountdown <= (powerUp.duration / 2) && durationCountdown > (powerUp.duration / 3) && !meshBlinkActive)
+        if (durationCountdown <= (powerUp.duration / 2f) && durationCountdown > (powerUp.duration / 3f) && !meshBlinkActive)
             StartCoroutine(MeshBlink(slowBlinkTimer));
-        if (durationCountdown <= (powerUp.duration / 3) && durationCountdown > (powerUp.duration / 6) && !meshBlinkActive)
+        if (durationCountdown <= (powerUp.duration / 3f) && durationCountdown > (powerUp.duration / 6f) && !meshBlinkActive)
         {
-            StopCoroutine(MeshBlink(slowBlinkTimer));
             StartCoroutine(MeshBlink(fastBlinkTimer));
         }
-        if (durationCountdown <= (powerUp.duration / 6) && durationCountdown > (powerUp.duration / 9) && !meshBlinkActive)
+        if (durationCountdown <= (powerUp.duration / 6f) && durationCountdown > (powerUp.duration / 9f) && !meshBlinkActive)
         {
-            StopCoroutine(MeshBlink(fastBlinkTimer));
             StartCoroutine(MeshBlink(superFastBlinkTimer));
         }
-        if (durationCountdown <= (powerUp.duration / 9) && !meshBlinkActive)
+        if (durationCountdown <= (powerUp.duration / 9f) && !meshBlinkActive)
         {
-            StopCoroutine(MeshBlink(superFastBlinkTimer));
             StartCoroutine(MeshBlink(ultraFastBlinkTimer));
         }
     }
@@ -119,12 +116,6 @@ public class PowerUpUIIconLogic : MonoBehaviour
         meshBlinkActive = false;
     }
 
-    void ChangeImageAlpha(int alpha)
-    {
-        tempColor = image.color;
-        tempColor.a = alpha;
-        image.color = tempColor;
-    }
     void ChangeImageAlpha(float alpha)
     {
         tempColor = image.color;

@@ -79,12 +79,11 @@ public class PlayerPickup : MonoBehaviour
                         stats.Heal(stats.GetMaxHealth());
                     if (newItem.type == ConsumableType.Ammo)    //Ammo
                     {
-                        if (inventory.GetItem(0) != null)
-                            shooting.InitAmmo(0, inventory.GetItem(0));
-                        if (inventory.GetItem(1) != null)
-                            shooting.InitAmmo(1, inventory.GetItem(1));
-                        if (inventory.GetItem(2) != null)
-                            shooting.InitAmmo(2, inventory.GetItem(2));
+                        for (int slot = 0; slot < inventory.weapons.Length; slot++)
+                            if (inventory.GetItem(slot) != null)
+                                shooting.InitAmmo(slot, inventory.GetItem(slot));
+                        int equipped = equipmentManager.currentlyEquippedWeapon;
+                        hud.UpdateWeaponAmmoUI(shooting.ReturnCurrentAmmo(equipped), shooting.ReturnStorageAmmo(equipped));
                     }
                 }
                 Destroy(hit.transform.gameObject);
@@ -156,10 +155,12 @@ public class PlayerPickup : MonoBehaviour
             {
                 if((shooting.ReturnCurrentAmmo(inventory.WeaponInInventoryIndex(newItem)) != newItem.magazineSize) || (shooting.ReturnStorageAmmo(inventory.WeaponInInventoryIndex(newItem)) != newItem.storedAmmo))
                 {
-                    inventory.weapons[alreadyWeaponIndex].storedAmmo = newItem.storedAmmo;
+                    // (A line here wrote storedAmmo into the Weapon ScriptableObject; it was the same asset, so it did nothing,
+                    // but writing to assets at runtime changes them for good in the Editor)
                     shooting.InitAmmo(alreadyWeaponIndex, inventory.GetItem(alreadyWeaponIndex));
                     if (shooting.canReload)
                     {
+                        equipmentManager.ChangeCurrentlyEquippedWeapon(alreadyWeaponIndex);
                         equipmentManager.UnequipWeapon();
                         equipmentManager.EquipWeapon(newItem);
                         hud.UpdateWeaponUI(newItem);

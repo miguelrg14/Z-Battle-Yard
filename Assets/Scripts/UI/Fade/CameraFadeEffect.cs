@@ -1,7 +1,7 @@
 using UnityEngine;
 using UnityEngine.UI;
 
-public class GDTFadeEffect : MonoBehaviour
+public class CameraFadeEffect : MonoBehaviour
 {
     public bool playOnAwake = true;
     public Color firstColor;
@@ -49,7 +49,7 @@ public class GDTFadeEffect : MonoBehaviour
         
     }
 
-    void FixedUpdate()
+    void Update()   // Was FixedUpdate: the fade advanced at 50 Hz and looked stepped at higher frame rates
     {
         if (performEffect)
         {

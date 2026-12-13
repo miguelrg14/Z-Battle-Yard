@@ -132,6 +132,7 @@ public class EquipmentManager : MonoBehaviour
         {
             if (shooting.canReload)
             {
+                currentlyEquippedWeapon = i;
                 UnequipWeapon();
                 EquipWeapon(inventory.GetItem(i));
             }

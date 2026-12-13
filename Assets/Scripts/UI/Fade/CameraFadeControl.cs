@@ -2,7 +2,7 @@ using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 
-public class FadeControl : MonoBehaviour
+public class CameraFadeControl : MonoBehaviour
 {
 
     public GameObject fadeEffect;
